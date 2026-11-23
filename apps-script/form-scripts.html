@@ -4424,8 +4424,8 @@
   // y un desplegable. Las filas siguen siendo individuales en la hoja, así que
   // el total del grupo es solo la suma de lo que ya se cuenta por separado.
   var GRUPO_SEQ = 0;
-  function gastosListHtml(list, o) {
-    o = o || {};
+  // Junta los productos de un mismo ticket en una sola entrada.
+  function gastosAgrupar(list) {
     var grupos = {}, out = [];
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
@@ -4433,6 +4433,14 @@
       if (!grupos[e.grupo]) { grupos[e.grupo] = { g: e.grupo, nombre: e.grupoNombre, items: [], uid: 'g' + (++GRUPO_SEQ) }; out.push(grupos[e.grupo]); }
       grupos[e.grupo].items.push(e);
     }
+    return out;
+  }
+  // o.max: tope de entradas (un ticket cuenta como una). Se corta DESPUÉS de agrupar: si se cortara la lista
+  // de filas antes, un ticket grande quedaba partido a la mitad, con menos productos y un total que no era.
+  function gastosListHtml(list, o) {
+    o = o || {};
+    var out = gastosAgrupar(list);
+    if (o.max) out = out.slice(0, o.max);
     return out.map(function(g) {
       if (g.e) return gastoRowHtml(g.e, o);
       if (g.items.length < 2) return gastoRowHtml(g.items[0], o);
@@ -4487,8 +4495,8 @@
     if (!DASH_EXPENSES.length) {
       box.innerHTML = '<div class="task-empty">Todavía no cargaste gastos este mes</div>';
     } else {
-      box.innerHTML = gastosListHtml(DASH_EXPENSES.slice(0, ADD_RECIENTES)) +
-        (DASH_EXPENSES.length > ADD_RECIENTES
+      box.innerHTML = gastosListHtml(DASH_EXPENSES, { max: ADD_RECIENTES }) +
+        (gastosAgrupar(DASH_EXPENSES).length > ADD_RECIENTES
           ? '<button type="button" class="mes-btn ghost" id="addVerMes">Ver los ' + DASH_EXPENSES.length + ' gastos del mes</button>' : '');
       var vm = document.getElementById('addVerMes');
       if (vm) vm.addEventListener('click', function() { switchTab('dashPanel'); window.scrollTo(0, 0); });
@@ -4628,14 +4636,82 @@
     lista.forEach(function(i) { if (i.moneda === 'USD') usd += i.monto; else uyu += i.monto; });
     if (tot) tot.textContent = [uyu ? fmt(uyu, LOCAL_CCY) : '', usd ? fmt(usd, 'USD') : ''].filter(Boolean).join(' + ');
     if (!lista.length) { box.innerHTML = '<div class="task-empty">Todavía no cargaste ingresos este mes</div>'; return; }
+    ING_MES = lista;
     box.innerHTML = lista.map(function(i) {
       var f = i.fecha ? esc(String(i.fecha).slice(8, 10) + '/' + String(i.fecha).slice(5, 7)) : '';
       var sub = [];
       if (f) sub.push('📅 ' + f);
       if (i.notas) sub.push(esc(i.notas));
-      return '<div class="dash-list-row"><div style="flex:1;min-width:0"><div class="name">' + esc(i.concepto) + '</div><div class="sub">' + sub.join(' · ') + '</div></div><div class="val">' + fmt(i.monto, i.moneda) + '</div></div>';
+      return '<div class="dash-list-row editable" data-row="' + i.row + '" role="button" tabindex="0"><div style="flex:1;min-width:0"><div class="name">' + esc(i.concepto) + '</div><div class="sub">' + sub.join(' · ') + '</div></div><div class="val">' + fmt(i.monto, i.moneda) + '</div></div>';
     }).join('');
+    var filas = box.querySelectorAll('.dash-list-row.editable');
+    for (var k = 0; k < filas.length; k++) {
+      (function(el) {
+        function abrir() { abrirIngModal(parseInt(el.getAttribute('data-row'), 10)); }
+        el.addEventListener('click', abrir);
+        el.addEventListener('keydown', function(ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } });
+      })(filas[k]);
+    }
   }
+
+  // ---- Editar / borrar un ingreso (tocar una fila de "Ingresos de este mes") ----
+  var ING_MES = [], ING_EDIT_ROW = null;
+  function ingBuscar(row) {
+    for (var i = 0; i < ING_MES.length; i++) if (ING_MES[i].row === row) return ING_MES[i];
+    return null;
+  }
+  function abrirIngModal(row) {
+    var g = ingBuscar(row);
+    if (!g) return;
+    ING_EDIT_ROW = row;
+    ingEl('ingEConcepto').value = g.concepto || '';
+    ingEl('ingEMonto').value = g.monto != null ? g.monto : '';
+    ingEl('ingEMoneda').value = g.moneda === 'USD' ? 'USD' : LOCAL_CCY;
+    ingEl('ingEFecha').value = g.fecha || '';
+    ingEl('ingENotas').value = g.notas || '';
+    ingEl('ingModal').classList.add('show');
+  }
+  function cerrarIngModal() {
+    ING_EDIT_ROW = null;
+    ingEl('ingModal').classList.remove('show');
+  }
+  if (ingEl('ingECancel')) ingEl('ingECancel').addEventListener('click', cerrarIngModal);
+  if (ingEl('ingModal')) ingEl('ingModal').addEventListener('click', function(ev) { if (ev.target === ingEl('ingModal')) cerrarIngModal(); });
+  if (ingEl('ingESave')) ingEl('ingESave').addEventListener('click', function() {
+    if (ING_EDIT_ROW == null) return;
+    var concepto = ingEl('ingEConcepto').value.trim();
+    var monto = parseFloat(String(ingEl('ingEMonto').value).trim().replace(',', '.'));
+    if (!concepto) { setStatus('Ingresá el concepto', 'err'); return; }
+    if (isNaN(monto) || monto <= 0) { setStatus('Monto inválido', 'err'); return; }
+    var payload = {
+      row: ING_EDIT_ROW, concepto: concepto, monto: monto,
+      moneda: ingEl('ingEMoneda').value || LOCAL_CCY,
+      fecha: ingEl('ingEFecha').value || todayISO(),
+      notas: ingEl('ingENotas').value.trim()
+    };
+    setStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarIngModal(); setStatus('✓ Ingreso actualizado', 'ok'); cargarIngresosMes(); loadAhorros(); DASH_INGRESOS = null; }
+        else setStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(err) { setStatus('✗ ' + (err && err.message ? err.message : err), 'err'); })
+      .updateIngresoSafe(payload);
+  });
+  if (ingEl('ingEDelete')) ingEl('ingEDelete').addEventListener('click', function() {
+    if (ING_EDIT_ROW == null) return;
+    var g = ingBuscar(ING_EDIT_ROW);
+    if (!g) return;
+    if (!confirm('¿Borrar "' + g.concepto + '"?')) return;
+    setStatus('Borrando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarIngModal(); setStatus('✓ Ingreso borrado', 'ok'); cargarIngresosMes(); loadAhorros(); DASH_INGRESOS = null; }
+        else setStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(err) { setStatus('✗ ' + (err && err.message ? err.message : err), 'err'); })
+      .deleteIngresoSafe({ row: ING_EDIT_ROW });
+  });
 
   // ---- Editar / borrar un gasto (ver DASH_EXPENSES, cargado en renderDashboard) ----
   function abrirExpModal(row) {

@@ -279,8 +279,8 @@
   #clearHabit { margin-top: 8px; font-size: 14px; padding: 11px; }
 
   /* --- modal editar comida --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #colMenuModal.show { display: flex; }
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
   .hmodal-box { background: white; border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
   .hmodal-box h3 { margin: 0 0 4px; font-size: 17px; }
   .hmodal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -1067,11 +1067,11 @@
   /* --- Modales: entran desde scale .95 + opacity y salen igual de rápido.
      Se quedan en display:flex y se ocultan con visibility para poder animar
      la salida solo con CSS (sin JS). --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #colMenuModal {
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
     display: flex; visibility: hidden; opacity: 0; pointer-events: none;
     transition: opacity 0.16s var(--ease), visibility 0s linear 0.16s;
   }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #colMenuModal.show {
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
     visibility: visible; opacity: 1; pointer-events: auto;
     transition: opacity 0.2s var(--ease), visibility 0s;
   }
@@ -1274,7 +1274,7 @@ input, select { border: 1px solid #3b3b3b; background: rgb(26,26,26); }
 .hdanger { background: #2f1111 !important; color: #de7171 !important; border: 1px solid #5b1c1c !important; }
 .hdanger:active { background: #3b1313 !important; }
 .hsecondary { background: #232323 !important; color: #e0e0e0 !important; }
-#mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #colMenuModal { background: rgba(230,230,230,0.45); }
+#mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { background: rgba(230,230,230,0.45); }
 .hmodal-box { background: rgb(26,26,26); }
 .hmodal-x { background: #232323; color: #ababab; }
 .hmodal-x:active { background: #313131; }
@@ -2573,6 +2573,28 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <button type="button" id="expDelete" class="hdanger">Borrar</button>
       <button type="button" id="expCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="expSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR INGRESO — se abre al tocar una fila de "Ingresos de este mes" (ver abrirIngModal). -->
+<div id="ingModal">
+  <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="ingModalTit">
+    <h3 id="ingModalTit">Editar ingreso</h3>
+    <label class="hlabel" for="ingEConcepto">Concepto</label>
+    <input type="text" id="ingEConcepto" autocomplete="off">
+    <div class="row">
+      <div><label class="hlabel" for="ingEMonto">Monto</label><input type="text" id="ingEMonto" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
+      <div><label class="hlabel" for="ingEMoneda">Moneda</label><select id="ingEMoneda"><option value="UYU">UYU</option><option value="USD">USD</option></select></div>
+    </div>
+    <label class="hlabel" for="ingEFecha">Fecha</label>
+    <input type="date" id="ingEFecha">
+    <label class="hlabel" for="ingENotas">Notas</label>
+    <input type="text" id="ingENotas" autocomplete="off">
+    <div class="hmodal-actions">
+      <button type="button" id="ingEDelete" class="hdanger">Borrar</button>
+      <button type="button" id="ingECancel" class="hsecondary">Cancelar</button>
+      <button type="button" id="ingESave">Guardar</button>
     </div>
   </div>
 </div>
@@ -7088,8 +7110,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   // y un desplegable. Las filas siguen siendo individuales en la hoja, así que
   // el total del grupo es solo la suma de lo que ya se cuenta por separado.
   var GRUPO_SEQ = 0;
-  function gastosListHtml(list, o) {
-    o = o || {};
+  // Junta los productos de un mismo ticket en una sola entrada.
+  function gastosAgrupar(list) {
     var grupos = {}, out = [];
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
@@ -7097,6 +7119,14 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       if (!grupos[e.grupo]) { grupos[e.grupo] = { g: e.grupo, nombre: e.grupoNombre, items: [], uid: 'g' + (++GRUPO_SEQ) }; out.push(grupos[e.grupo]); }
       grupos[e.grupo].items.push(e);
     }
+    return out;
+  }
+  // o.max: tope de entradas (un ticket cuenta como una). Se corta DESPUÉS de agrupar: si se cortara la lista
+  // de filas antes, un ticket grande quedaba partido a la mitad, con menos productos y un total que no era.
+  function gastosListHtml(list, o) {
+    o = o || {};
+    var out = gastosAgrupar(list);
+    if (o.max) out = out.slice(0, o.max);
     return out.map(function(g) {
       if (g.e) return gastoRowHtml(g.e, o);
       if (g.items.length < 2) return gastoRowHtml(g.items[0], o);
@@ -7151,8 +7181,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     if (!DASH_EXPENSES.length) {
       box.innerHTML = '<div class="task-empty">Todavía no cargaste gastos este mes</div>';
     } else {
-      box.innerHTML = gastosListHtml(DASH_EXPENSES.slice(0, ADD_RECIENTES)) +
-        (DASH_EXPENSES.length > ADD_RECIENTES
+      box.innerHTML = gastosListHtml(DASH_EXPENSES, { max: ADD_RECIENTES }) +
+        (gastosAgrupar(DASH_EXPENSES).length > ADD_RECIENTES
           ? '<button type="button" class="mes-btn ghost" id="addVerMes">Ver los ' + DASH_EXPENSES.length + ' gastos del mes</button>' : '');
       var vm = document.getElementById('addVerMes');
       if (vm) vm.addEventListener('click', function() { switchTab('dashPanel'); window.scrollTo(0, 0); });
@@ -7292,14 +7322,82 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     lista.forEach(function(i) { if (i.moneda === 'USD') usd += i.monto; else uyu += i.monto; });
     if (tot) tot.textContent = [uyu ? fmt(uyu, LOCAL_CCY) : '', usd ? fmt(usd, 'USD') : ''].filter(Boolean).join(' + ');
     if (!lista.length) { box.innerHTML = '<div class="task-empty">Todavía no cargaste ingresos este mes</div>'; return; }
+    ING_MES = lista;
     box.innerHTML = lista.map(function(i) {
       var f = i.fecha ? esc(String(i.fecha).slice(8, 10) + '/' + String(i.fecha).slice(5, 7)) : '';
       var sub = [];
       if (f) sub.push('📅 ' + f);
       if (i.notas) sub.push(esc(i.notas));
-      return '<div class="dash-list-row"><div style="flex:1;min-width:0"><div class="name">' + esc(i.concepto) + '</div><div class="sub">' + sub.join(' · ') + '</div></div><div class="val">' + fmt(i.monto, i.moneda) + '</div></div>';
+      return '<div class="dash-list-row editable" data-row="' + i.row + '" role="button" tabindex="0"><div style="flex:1;min-width:0"><div class="name">' + esc(i.concepto) + '</div><div class="sub">' + sub.join(' · ') + '</div></div><div class="val">' + fmt(i.monto, i.moneda) + '</div></div>';
     }).join('');
+    var filas = box.querySelectorAll('.dash-list-row.editable');
+    for (var k = 0; k < filas.length; k++) {
+      (function(el) {
+        function abrir() { abrirIngModal(parseInt(el.getAttribute('data-row'), 10)); }
+        el.addEventListener('click', abrir);
+        el.addEventListener('keydown', function(ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } });
+      })(filas[k]);
+    }
   }
+
+  // ---- Editar / borrar un ingreso (tocar una fila de "Ingresos de este mes") ----
+  var ING_MES = [], ING_EDIT_ROW = null;
+  function ingBuscar(row) {
+    for (var i = 0; i < ING_MES.length; i++) if (ING_MES[i].row === row) return ING_MES[i];
+    return null;
+  }
+  function abrirIngModal(row) {
+    var g = ingBuscar(row);
+    if (!g) return;
+    ING_EDIT_ROW = row;
+    ingEl('ingEConcepto').value = g.concepto || '';
+    ingEl('ingEMonto').value = g.monto != null ? g.monto : '';
+    ingEl('ingEMoneda').value = g.moneda === 'USD' ? 'USD' : LOCAL_CCY;
+    ingEl('ingEFecha').value = g.fecha || '';
+    ingEl('ingENotas').value = g.notas || '';
+    ingEl('ingModal').classList.add('show');
+  }
+  function cerrarIngModal() {
+    ING_EDIT_ROW = null;
+    ingEl('ingModal').classList.remove('show');
+  }
+  if (ingEl('ingECancel')) ingEl('ingECancel').addEventListener('click', cerrarIngModal);
+  if (ingEl('ingModal')) ingEl('ingModal').addEventListener('click', function(ev) { if (ev.target === ingEl('ingModal')) cerrarIngModal(); });
+  if (ingEl('ingESave')) ingEl('ingESave').addEventListener('click', function() {
+    if (ING_EDIT_ROW == null) return;
+    var concepto = ingEl('ingEConcepto').value.trim();
+    var monto = parseFloat(String(ingEl('ingEMonto').value).trim().replace(',', '.'));
+    if (!concepto) { setStatus('Ingresá el concepto', 'err'); return; }
+    if (isNaN(monto) || monto <= 0) { setStatus('Monto inválido', 'err'); return; }
+    var payload = {
+      row: ING_EDIT_ROW, concepto: concepto, monto: monto,
+      moneda: ingEl('ingEMoneda').value || LOCAL_CCY,
+      fecha: ingEl('ingEFecha').value || todayISO(),
+      notas: ingEl('ingENotas').value.trim()
+    };
+    setStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarIngModal(); setStatus('✓ Ingreso actualizado', 'ok'); cargarIngresosMes(); loadAhorros(); DASH_INGRESOS = null; }
+        else setStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(err) { setStatus('✗ ' + (err && err.message ? err.message : err), 'err'); })
+      .updateIngresoSafe(payload);
+  });
+  if (ingEl('ingEDelete')) ingEl('ingEDelete').addEventListener('click', function() {
+    if (ING_EDIT_ROW == null) return;
+    var g = ingBuscar(ING_EDIT_ROW);
+    if (!g) return;
+    if (!confirm('¿Borrar "' + g.concepto + '"?')) return;
+    setStatus('Borrando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarIngModal(); setStatus('✓ Ingreso borrado', 'ok'); cargarIngresosMes(); loadAhorros(); DASH_INGRESOS = null; }
+        else setStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(err) { setStatus('✗ ' + (err && err.message ? err.message : err), 'err'); })
+      .deleteIngresoSafe({ row: ING_EDIT_ROW });
+  });
 
   // ---- Editar / borrar un gasto (ver DASH_EXPENSES, cargado en renderDashboard) ----
   function abrirExpModal(row) {

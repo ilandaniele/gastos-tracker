@@ -1094,6 +1094,28 @@
   </div>
 </div>
 
+<!-- MODAL EDITAR INGRESO — se abre al tocar una fila de "Ingresos de este mes" (ver abrirIngModal). -->
+<div id="ingModal">
+  <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="ingModalTit">
+    <h3 id="ingModalTit">Editar ingreso</h3>
+    <label class="hlabel" for="ingEConcepto">Concepto</label>
+    <input type="text" id="ingEConcepto" autocomplete="off">
+    <div class="row">
+      <div><label class="hlabel" for="ingEMonto">Monto</label><input type="text" id="ingEMonto" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
+      <div><label class="hlabel" for="ingEMoneda">Moneda</label><select id="ingEMoneda"><option value="UYU">UYU</option><option value="USD">USD</option></select></div>
+    </div>
+    <label class="hlabel" for="ingEFecha">Fecha</label>
+    <input type="date" id="ingEFecha">
+    <label class="hlabel" for="ingENotas">Notas</label>
+    <input type="text" id="ingENotas" autocomplete="off">
+    <div class="hmodal-actions">
+      <button type="button" id="ingEDelete" class="hdanger">Borrar</button>
+      <button type="button" id="ingECancel" class="hsecondary">Cancelar</button>
+      <button type="button" id="ingESave">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <div id="loadingOverlay" role="status" aria-label="Cargando">
   <div class="spinner"></div>
   <div class="spinner-text" id="loadingText">Guardando...</div>

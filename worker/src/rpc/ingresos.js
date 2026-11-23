@@ -1,5 +1,5 @@
 // Módulo ingresos. Contrato: ver src/rpc.js y src/rpc/compras.js (ejemplo completo).
-// Porta getIngresosData (el cliente la llama sin "Safe"), addIngresoSafe y deleteIngresoSafe de Apps Script.
+// Porta getIngresosData (el cliente la llama sin "Safe"), addIngresoSafe y deleteIngresoSafe de Apps Script, más updateIngresoSafe (editar desde la lista del mes).
 import { hoy, idDe, monedaLocal } from './util.js';
 
 export const MODULO = 'ingresos';
@@ -38,6 +38,23 @@ export const HANDLERS = {
     const r = await env.DB.prepare(`INSERT INTO incomes (tenant_id, fecha, concepto, monto, moneda, notas) VALUES (?, ?, ?, ?, ?, ?)`)
       .bind(T, fecha, concepto, monto, moneda, notas).run();
     return { ok: true, row: r.meta.last_row_id };
+  } },
+
+  updateIngresoSafe: { escribe: true, run: async (env, T, [d]) => {
+    const p = d || {};
+    const id = idDe(p);
+    const fecha = fechaISO(p.fecha || hoy(env));
+    const concepto = String(p.concepto || '').trim();
+    if (!concepto) throw new Error('Falta el concepto');
+    const monto = toNumber(String(p.monto == null ? '' : p.monto).replace(',', '.'));
+    if (!monto || monto <= 0) throw new Error('Monto inválido');
+    const L = monedaLocal(env);
+    const moneda = String(p.moneda || L).toUpperCase() === 'USD' ? 'USD' : L;
+    const notas = String(p.notas || '').trim();
+    const r = await env.DB.prepare(`UPDATE incomes SET fecha = ?, concepto = ?, monto = ?, moneda = ?, notas = ? WHERE tenant_id = ? AND id = ?`)
+      .bind(fecha, concepto, monto, moneda, notas, T, id).run();
+    if (!r.meta.changes) throw new Error('No se encontró el ingreso');
+    return { ok: true };
   } },
 
   deleteIngresoSafe: { escribe: true, run: async (env, T, [d]) => {
