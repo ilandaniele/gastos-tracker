@@ -146,10 +146,12 @@
       <label class="paga-luego-op" for="fPagaLuego"><input type="checkbox" id="fPagaLuego" aria-describedby="fPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="fPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
     </div>
-    <label id="catLbl" for="catBoxBtn">Categorías (podés elegir varias)</label>
-    <div class="catdd" id="catBox" data-label="catLbl"></div>
-    <label id="icoAddLbl" for="icoAddBtn">Ícono</label>
-    <div class="icopick" id="icoAdd" data-label="icoAddLbl"></div>
+    <div class="cat-ico">
+      <label id="catLbl" for="catBoxBtn">Categorías (podés elegir varias)</label>
+      <label id="icoAddLbl" for="icoAddBtn">Ícono</label>
+      <div class="catdd" id="catBox" data-label="catLbl"></div>
+      <div class="icopick" id="icoAdd" data-label="icoAddLbl"></div>
+    </div>
     <div class="row">
       <div><label for="fDate">Fecha</label><input id="fDate" name="date" type="date" value="<?= today ?>"></div>
       <div><label for="fCotiz">Cotización USD</label><input id="fCotiz" name="cotizacion" type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="auto (BCU)" autocomplete="off"></div>
@@ -1072,10 +1074,12 @@
       <label class="paga-luego-op" for="expPagaLuego"><input type="checkbox" id="expPagaLuego" aria-describedby="expPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="expPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
     </div>
-    <label class="hlabel" id="grpLbl9" for="expCatsBtn">Categorías (podés elegir varias)</label>
-    <div class="catdd" id="expCats" data-label="grpLbl9"></div>
-    <label class="hlabel" id="icoEditLbl" for="icoEditBtn">Ícono</label>
-    <div class="icopick" id="icoEdit" data-label="icoEditLbl"></div>
+    <div class="cat-ico">
+      <label class="hlabel" id="grpLbl9" for="expCatsBtn">Categorías (podés elegir varias)</label>
+      <label class="hlabel" id="icoEditLbl" for="icoEditBtn">Ícono</label>
+      <div class="catdd" id="expCats" data-label="grpLbl9"></div>
+      <div class="icopick" id="icoEdit" data-label="icoEditLbl"></div>
+    </div>
     <div class="row">
       <div><label class="hlabel" for="expFecha">Fecha</label><input type="date" id="expFecha"></div>
       <div><label class="hlabel" for="expCotiz">Cotización USD</label><input type="text" id="expCotiz" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="opcional" autocomplete="off"></div>
