@@ -1,6 +1,6 @@
 # iOS Shortcut: Agregar Gasto
 
-> **Legacy:** este documento usa el webhook de Apps Script. Hoy los datos viven en D1 y se cargan desde `https://gastos-app.ilandaniele.workers.dev/app`; si el web app de Apps Script se despublica, esto deja de funcionar.
+> **Obsoleto (2026-11-24):** este documento usa el webhook de Apps Script, cuyos deployments ya están archivados: el atajo no funciona más. Los gastos se cargan desde `https://gastos-app.ilandaniele.workers.dev/app`. Se conserva solo como referencia histórica.
 
 ## Setup (5 min, una sola vez)
 

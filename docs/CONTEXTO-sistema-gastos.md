@@ -16,10 +16,12 @@ respaldo.** Detalle de la migración en [`AUDITORIA-migracion.md`](AUDITORIA-mig
 |---|---|---|
 | Worker `gastos-app` | `worker/` | Datos en D1 (`gastos-db`), formulario en `/app`, API de escritura `POST /api/rpc/<función>` (mismos nombres que las funciones `*Safe` de Apps Script), visor y `/api/habit-pending`, `/api/tasks-pending`. |
 | Avisos push y cron | `worker/src/push.js` | Dentro de `gastos-app`: suscripciones en D1 (`push_subs`), envío de web push, mails del dueño y el único cron `*/15 * * * *` (`scheduled()`). El Worker viejo `gastos-habitos` y `pwa/` ya no existen. |
-| Apps Script + Sheet | `apps-script/Code.gs` | Legacy: referencia y respaldo. Sus triggers y el deployment web se pueden apagar (checklist en `AUDITORIA-migracion.md`, sección 11). |
+| Apps Script + Sheet | `apps-script/Code.gs` | Legacy: referencia y respaldo. **Apagado el 2026-11-24**: triggers borrados, deployments archivados y `APPS_SCRIPT_URL` fuera de `wrangler.toml` (ver `AUDITORIA-migracion.md`, sección 11). El Sheet queda como respaldo de solo lectura unas semanas. Respaldos en `Documents/gastos-backup-2026-11-24/` (`sheet-exportAll.json` y `d1-gastos-db.sql`). |
 
 - **Los 7 módulos** (gastos, ahorros, ingresos, tareas, hábitos, país, compras) tienen fuente
   `d1` (`settings.fuente_<modulo>`). `POST /api/sync` devuelve `{omitido}` y no toca Apps Script.
+  Como el web app de Apps Script ya no existe, reimportar desde el Sheet (`import.mjs`) ya no
+  es posible por la URL; la vía de recuperación es el respaldo `sheet-exportAll.json`.
 - **Entrada**: la PWA abre `https://gastos-app.ilandaniele.workers.dev/app`. El formulario no
   se embebe en un iframe porque `/app` manda `frame-ancestors 'none'`; la sesión es la de Cloudflare Access
   o la cookie de `VIEW_KEY`.

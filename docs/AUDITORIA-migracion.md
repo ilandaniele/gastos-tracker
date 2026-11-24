@@ -243,6 +243,8 @@ Pendiente: **activar Access** (paso manual: crear en el dashboard la app de Acce
 
 ## 11. Apagar Apps Script
 
+**Hecho el 2026-11-24:** respaldo final (`sheet-exportAll.json` del `exportAll` completo y `d1-gastos-db.sql` con `wrangler d1 export`, en `Documents/gastos-backup-2026-11-24/`), triggers borrados, los dos deployments archivados, `APP_KEY` rotada y `APPS_SCRIPT_URL` sacada de `worker/wrangler.toml`. Verificado: `/app` redirige a `/login`, `POST /api/sync` sin clave da 401, el cron corre con `sync ok {"omitido":…}` y se cargó un gasto desde `/app`. Pendiente: dejar el Sheet unas semanas como respaldo y recién después borrarlo (y el proyecto de Apps Script, que va a la Papelera 30 días). El texto de abajo es el checklist original.
+
 Recién cuando todo lo de arriba esté andando desde el Worker. Apps Script queda solo como referencia (`Code.gs`) y el Sheet como respaldo; ya nada de lo que se usa a diario depende de ellos.
 
 1. Confirmar que `https://gastos-app.ilandaniele.workers.dev/app` carga, que se puede cargar un gasto, un hábito y una tarea, y que la PWA instalada abre el formulario.
