@@ -1126,16 +1126,20 @@
     .vacio-txt { color: #667085; font-size: 13px; padding: 6px 2px; }
     .argrow.deuda b.deuda-ok { color: #15803d; }
 
+    /* Editar un gasto fijo: solo monto, categorías, ícono, fecha y cotización. */
+    #expModal.es-fijo .exp-solo-var { display: none; }
+    #expModal.es-fijo .hmodal-actions { grid-template-columns: 1fr 1fr; }
+
     /* Categorías + ícono en una sola fila: los dos contenedores se vuelven "transparentes" (display: contents)
        para que cada botón caiga en su columna y cada panel ocupe todo el ancho debajo. */
-    .cat-ico { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; margin-bottom: 4px; touch-action: manipulation; }
+    .cat-ico { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; margin-bottom: 4px; touch-action: manipulation; }
     .cat-ico > .catdd, .cat-ico > .icopick { display: contents; }
     .cat-ico > label { grid-row: 1; margin-bottom: 0; }
-    .cat-ico > label:first-child { grid-column: 1; }
-    .cat-ico > label:nth-child(2) { grid-column: 2; }
+    .cat-ico > label:first-child { grid-column: 2; }
+    .cat-ico > label:nth-child(2) { grid-column: 1; }
     .cat-ico .catdd-btn { grid-row: 2; }
-    .cat-ico > .catdd > .catdd-btn { grid-column: 1; }
-    .cat-ico > .icopick > .catdd-btn { grid-column: 2; }
+    .cat-ico > .catdd > .catdd-btn { grid-column: 2; }
+    .cat-ico > .icopick > .catdd-btn { grid-column: 1; }
     .cat-ico .catdd-panel { grid-column: 1 / -1; }
     .cat-ico > .catdd > .catdd-panel { grid-row: 3; }
     .cat-ico > .icopick > .catdd-panel { grid-row: 4; }
@@ -2541,7 +2545,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <input type="text" id="expItem" autocomplete="off">
     <div class="row">
       <div><label class="hlabel" for="expAmount">Monto</label><input type="text" id="expAmount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
-      <div><label class="hlabel" for="expCard">Medio de pago</label>
+      <div class="exp-solo-var"><label class="hlabel" for="expCard">Medio de pago</label>
         <select id="expCard">
           <option>Débito UYU</option>
           <option>Crédito OCA</option>
@@ -2553,7 +2557,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         </select>
       </div>
     </div>
-    <div class="paga-luego">
+    <div class="paga-luego exp-solo-var">
       <label class="paga-luego-op" for="expPagaLuego"><input type="checkbox" id="expPagaLuego" aria-describedby="expPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="expPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
     </div>
@@ -2567,10 +2571,10 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <div><label class="hlabel" for="expFecha">Fecha</label><input type="date" id="expFecha"></div>
       <div><label class="hlabel" for="expCotiz">Cotización USD</label><input type="text" id="expCotiz" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="opcional" autocomplete="off"></div>
     </div>
-    <label class="hlabel" for="expNotas">Notas</label>
-    <input type="text" id="expNotas" autocomplete="off">
+    <label class="hlabel exp-solo-var" for="expNotas">Notas</label>
+    <input type="text" id="expNotas" class="exp-solo-var" autocomplete="off">
     <div class="hmodal-actions">
-      <button type="button" id="expDelete" class="hdanger">Borrar</button>
+      <button type="button" id="expDelete" class="hdanger exp-solo-var">Borrar</button>
       <button type="button" id="expCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="expSave">Guardar</button>
     </div>
@@ -7084,15 +7088,14 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   // Una fila de gasto — compartida entre el dashboard (vista del mes) y
   // "Agregar Gasto" (#addGastosList, ver pintarGastosRecientes), mismos datos
   // (DASH_EXPENSES), mismo click-to-editar (abrirExpModal).
-  // Los fijos no se editan/borran por acá (viven en la tabla fija, no en la
-  // variable — ver updateExpenseEntry/deleteExpenseRow en Code.gs), así que
-  // no llevan clase "editable" ni data-row clickeable, solo un badge.
+  // Los fijos también se editan (monto, categorías, ícono, fecha, cotización; el modal esconde lo que no aplica
+  // y no deja borrarlos). Llevan además un badge "Fijo".
   // o.noFecha: la fecha ya la da el título del día; o.noCat: ya la da el título de la categoría.
   function gastoRowHtml(e, o) {
     o = o || {};
     var cats = catList(e.category);
-    var cls = 'dash-list-row gx' + (e.fixed ? '' : ' editable');
-    var attr = e.fixed ? '' : ' data-row="' + e.row + '" role="button" tabindex="0"';
+    var cls = 'dash-list-row gx editable';
+    var attr = ' data-row="' + e.row + '" role="button" tabindex="0"';
     var sub = [], tags = '';
     if (e.fixed) tags += '<span class="gx-tag fijo">Fijo</span>';
     if (e.card) sub.push(esc(e.card));
@@ -7405,6 +7408,9 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     for (var i = 0; i < DASH_EXPENSES.length; i++) if (DASH_EXPENSES[i].row === row) { e = DASH_EXPENSES[i]; break; }
     if (!e) return;
     DASH_EDIT_ROW = row;
+    // Gasto fijo: el nombre no se cambia, y medio de pago, "se paga luego", notas y Borrar no aplican (ver .exp-solo-var).
+    if (hEl('expModal')) hEl('expModal').classList.toggle('es-fijo', !!e.fixed);
+    if (hEl('expItem'))   hEl('expItem').readOnly = !!e.fixed;
     if (hEl('expItem'))   hEl('expItem').value   = e.item || '';
     if (hEl('expAmount')) hEl('expAmount').value = e.amount != null ? e.amount : '';
     if (hEl('expCard'))   hEl('expCard').value   = e.card || DEFAULT_CARD;

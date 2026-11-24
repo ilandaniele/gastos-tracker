@@ -4398,15 +4398,14 @@
   // Una fila de gasto — compartida entre el dashboard (vista del mes) y
   // "Agregar Gasto" (#addGastosList, ver pintarGastosRecientes), mismos datos
   // (DASH_EXPENSES), mismo click-to-editar (abrirExpModal).
-  // Los fijos no se editan/borran por acá (viven en la tabla fija, no en la
-  // variable — ver updateExpenseEntry/deleteExpenseRow en Code.gs), así que
-  // no llevan clase "editable" ni data-row clickeable, solo un badge.
+  // Los fijos también se editan (monto, categorías, ícono, fecha, cotización; el modal esconde lo que no aplica
+  // y no deja borrarlos). Llevan además un badge "Fijo".
   // o.noFecha: la fecha ya la da el título del día; o.noCat: ya la da el título de la categoría.
   function gastoRowHtml(e, o) {
     o = o || {};
     var cats = catList(e.category);
-    var cls = 'dash-list-row gx' + (e.fixed ? '' : ' editable');
-    var attr = e.fixed ? '' : ' data-row="' + e.row + '" role="button" tabindex="0"';
+    var cls = 'dash-list-row gx editable';
+    var attr = ' data-row="' + e.row + '" role="button" tabindex="0"';
     var sub = [], tags = '';
     if (e.fixed) tags += '<span class="gx-tag fijo">Fijo</span>';
     if (e.card) sub.push(esc(e.card));
@@ -4719,6 +4718,9 @@
     for (var i = 0; i < DASH_EXPENSES.length; i++) if (DASH_EXPENSES[i].row === row) { e = DASH_EXPENSES[i]; break; }
     if (!e) return;
     DASH_EDIT_ROW = row;
+    // Gasto fijo: el nombre no se cambia, y medio de pago, "se paga luego", notas y Borrar no aplican (ver .exp-solo-var).
+    if (hEl('expModal')) hEl('expModal').classList.toggle('es-fijo', !!e.fixed);
+    if (hEl('expItem'))   hEl('expItem').readOnly = !!e.fixed;
     if (hEl('expItem'))   hEl('expItem').value   = e.item || '';
     if (hEl('expAmount')) hEl('expAmount').value = e.amount != null ? e.amount : '';
     if (hEl('expCard'))   hEl('expCard').value   = e.card || DEFAULT_CARD;

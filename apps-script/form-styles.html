@@ -1121,16 +1121,20 @@
     .vacio-txt { color: #667085; font-size: 13px; padding: 6px 2px; }
     .argrow.deuda b.deuda-ok { color: #15803d; }
 
+    /* Editar un gasto fijo: solo monto, categorías, ícono, fecha y cotización. */
+    #expModal.es-fijo .exp-solo-var { display: none; }
+    #expModal.es-fijo .hmodal-actions { grid-template-columns: 1fr 1fr; }
+
     /* Categorías + ícono en una sola fila: los dos contenedores se vuelven "transparentes" (display: contents)
        para que cada botón caiga en su columna y cada panel ocupe todo el ancho debajo. */
-    .cat-ico { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; margin-bottom: 4px; touch-action: manipulation; }
+    .cat-ico { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; margin-bottom: 4px; touch-action: manipulation; }
     .cat-ico > .catdd, .cat-ico > .icopick { display: contents; }
     .cat-ico > label { grid-row: 1; margin-bottom: 0; }
-    .cat-ico > label:first-child { grid-column: 1; }
-    .cat-ico > label:nth-child(2) { grid-column: 2; }
+    .cat-ico > label:first-child { grid-column: 2; }
+    .cat-ico > label:nth-child(2) { grid-column: 1; }
     .cat-ico .catdd-btn { grid-row: 2; }
-    .cat-ico > .catdd > .catdd-btn { grid-column: 1; }
-    .cat-ico > .icopick > .catdd-btn { grid-column: 2; }
+    .cat-ico > .catdd > .catdd-btn { grid-column: 2; }
+    .cat-ico > .icopick > .catdd-btn { grid-column: 1; }
     .cat-ico .catdd-panel { grid-column: 1 / -1; }
     .cat-ico > .catdd > .catdd-panel { grid-row: 3; }
     .cat-ico > .icopick > .catdd-panel { grid-row: 4; }

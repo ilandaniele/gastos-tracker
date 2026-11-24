@@ -240,7 +240,8 @@ function aGasto(r, L) {
     const uyu = r.uyu_raw || 0, usd = r.usd_raw || 0;
     return {
       row: r.id, item: r.concepto, amount: usd ? usd : uyu, currency: usd ? 'USD' : L, card: '', category: r.categoria || '',
-      fecha: fechaIso(r.fecha), cotizacion: r.cotizacion == null ? null : r.cotizacion, notas: '', fixed: true, uyuRaw: uyu, usdRaw: usd, ahorro: !!r.es_ahorro
+      fecha: fechaIso(r.fecha), cotizacion: r.cotizacion == null ? null : r.cotizacion, notas: '', fixed: true, uyuRaw: uyu, usdRaw: usd, ahorro: !!r.es_ahorro,
+      ...(r.icono ? { icono: r.icono } : {})
     };
   }
   const g = {
@@ -491,11 +492,12 @@ async function addBatch(env, T, [items, group]) {
 }
 
 // ---- Escritura: edición, borrado y categoría ---------------------------------------------------------------
-async function filaVariable(env, T, id, esperado, month) {
+// permitirFijo: la edición también acepta una fila de gasto fijo (updateExpense la trata aparte); borrar no.
+async function filaVariable(env, T, id, esperado, month, permitirFijo) {
   const r = await env.DB.prepare(`SELECT * FROM expenses WHERE tenant_id = ? AND id = ?`).bind(T, id).first();
   if (!r) throw new Error('Esa fila ya no existe — recargá e intentá de nuevo');
   if (month && mesDeTab(month) && mesDeTab(month) !== r.mes) throw new Error('Ese gasto ya no está en "' + String(month).trim() + '" — recargá e intentá de nuevo');
-  if (r.es_fijo) throw new Error('Esa fila no es de la tabla variable');
+  if (r.es_fijo && !permitirFijo) throw new Error('Esa fila no es de la tabla variable');
   if (stripAccents(r.concepto) !== stripAccents(esperado)) throw new Error('La fila ' + id + ' dice "' + r.concepto + '", no "' + esperado + '" — recargá e intentá de nuevo');
   return r;
 }
@@ -519,9 +521,10 @@ async function updateExpense(env, T, [data]) {
   const item = String(p.item || '').trim();
   const amt = toNumber(p.amount);
   if (!item || amt === null || amt <= 0) throw new Error('Faltan campos requeridos o monto inválido');
+  const r = await filaVariable(env, T, id, expectedItem, p.month, true);
+  if (r.es_fijo) return updateFijo(env, T, p, r, amt);
   const card0 = String(p.card || '').trim();
   if (!card0) throw new Error('Falta el medio de pago');
-  const r = await filaVariable(env, T, id, expectedItem, p.month);
   const ctx = nuevoCtx();
   const card = await tarjetaCanonica(env, T, ctx, r.mes, card0);
   const cotiz = toNumber(p.cotizacion);
@@ -544,6 +547,33 @@ async function updateExpense(env, T, [data]) {
   await recalcularMes(env, T, mes);
   if (mes !== r.mes) await recalcularMes(env, T, r.mes);
   return { ok: true, tab: tabDeMes(mes), row: id, written: { item, amount: amt, card, category: categoria, cotizacion: cotiz, notes: p.notes || '', date: p.date || '' } };
+}
+
+// Edita un gasto fijo del mes: monto (del lado que muestra la fila: USD si lo tiene, si no local), categorías,
+// ícono, fecha (dentro del mismo mes: hay una fila por fijo y mes) y cotización. El nombre y el medio de pago no
+// cambian: el nombre es lo que reconoce el alta para pisar el monto del mes.
+async function updateFijo(env, T, p, r, amt) {
+  const L = monedaLocal(env);
+  const usdLado = !!r.usd_raw;
+  const uyu = usdLado ? (r.uyu_raw || 0) : amt;
+  const usd = usdLado ? amt : (r.usd_raw || 0);
+  const monto = usd ? usd : uyu, moneda = usd ? 'USD' : L;
+  const categoria = splitCategorias(p.category).length ? joinCategorias(splitCategorias(p.category)) : (r.categoria || '');
+  const cats = splitCategorias(categoria);
+  const cotiz = toNumber(p.cotizacion);
+  const icono = limpiarIcono(p.icono); // undefined = no tocar
+  let fecha = r.fecha, fechaEf = r.fecha_efectiva, origen = r.fecha_origen;
+  if (p.date) {
+    fecha = fechaEf = normFecha(p.date, env);
+    if (fecha.slice(0, 7) !== r.mes) throw new Error('Un gasto fijo no se puede pasar a otro mes');
+    origen = 'manual';
+  }
+  await env.DB.prepare(`UPDATE expenses SET monto = ?, moneda = ?, uyu_raw = ?, usd_raw = ?, categoria = ?, cat1 = ?, cat2 = ?, es_ahorro = ?,
+                          fecha = ?, fecha_efectiva = ?, fecha_origen = ?, cotizacion = ?, icono = ? WHERE tenant_id = ? AND id = ?`)
+    .bind(monto, moneda, uyu, usd, categoria, cats[0] || null, cats[1] || null, esAhorro(categoria) ? 1 : 0, fecha, fechaEf, origen,
+      cotiz === null ? (r.cotizacion == null ? null : r.cotizacion) : cotiz, icono === undefined ? (r.icono || null) : icono, T, r.id).run();
+  await recalcularMes(env, T, r.mes);
+  return { ok: true, tab: tabDeMes(r.mes), row: r.id, fixed: true, written: { item: r.concepto, amount: amt, category: categoria, date: p.date || '' } };
 }
 
 // setExpenseCategory(month, row, item, category): solo toca la categoría (una o varias separadas por " + ").

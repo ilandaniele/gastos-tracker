@@ -1058,7 +1058,7 @@
     <input type="text" id="expItem" autocomplete="off">
     <div class="row">
       <div><label class="hlabel" for="expAmount">Monto</label><input type="text" id="expAmount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
-      <div><label class="hlabel" for="expCard">Medio de pago</label>
+      <div class="exp-solo-var"><label class="hlabel" for="expCard">Medio de pago</label>
         <select id="expCard">
           <option>Débito UYU</option>
           <option>Crédito OCA</option>
@@ -1070,7 +1070,7 @@
         </select>
       </div>
     </div>
-    <div class="paga-luego">
+    <div class="paga-luego exp-solo-var">
       <label class="paga-luego-op" for="expPagaLuego"><input type="checkbox" id="expPagaLuego" aria-describedby="expPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="expPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
     </div>
@@ -1084,10 +1084,10 @@
       <div><label class="hlabel" for="expFecha">Fecha</label><input type="date" id="expFecha"></div>
       <div><label class="hlabel" for="expCotiz">Cotización USD</label><input type="text" id="expCotiz" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="opcional" autocomplete="off"></div>
     </div>
-    <label class="hlabel" for="expNotas">Notas</label>
-    <input type="text" id="expNotas" autocomplete="off">
+    <label class="hlabel exp-solo-var" for="expNotas">Notas</label>
+    <input type="text" id="expNotas" class="exp-solo-var" autocomplete="off">
     <div class="hmodal-actions">
-      <button type="button" id="expDelete" class="hdanger">Borrar</button>
+      <button type="button" id="expDelete" class="hdanger exp-solo-var">Borrar</button>
       <button type="button" id="expCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="expSave">Guardar</button>
     </div>
