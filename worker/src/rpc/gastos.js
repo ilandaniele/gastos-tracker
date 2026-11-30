@@ -15,6 +15,7 @@
 // Las columnas/campos "uyu" (uyu_raw, mixed_uyu, totals.uyu...) significan "moneda local" del tenant.
 import { hoy, idDe, fuenteDefecto, tzDe, monedaLocal, fxOverride, usarGemini, PESO_GEMINI_FOTO } from './util.js';
 import { DEFAULTS_ILAN, ILAN } from '../tenantcfg.js';
+import { parseDeuda, guardarDeudaGasto, stmtBorrarDeudaGasto, deudasDeGastos } from './deudas.js';
 
 export const MODULO = 'gastos';
 
@@ -287,6 +288,9 @@ async function getDashboardData(env, T, [month]) {
 
   const fixedRows = filas.filter((r) => r.es_fijo && (r.uyu_raw || r.usd_raw)).map((r) => aGasto(r, L));
   const varRows = filas.filter((r) => !r.es_fijo && r.monto).map((r) => aGasto(r, L));
+  // Deuda ligada a cada gasto (la muestra y la edita el formulario del gasto).
+  const deudas = await deudasDeGastos(env, T, mes);
+  for (const v of varRows) { const d = deudas.get(v.row); if (d) v.deuda = d; }
 
   const catSums = {};
   for (const v of fixedRows.concat(varRows)) {
@@ -442,11 +446,12 @@ async function planAlta(env, T, ctx, data, grupo) {
   const cats = splitCategorias(categoria);
   const notes = d.notes ? String(d.notes).trim() : '';
   const icono = limpiarIcono(d.icono) || null;
+  const deuda = parseDeuda(d.deuda, amt); // valida antes de escribir el gasto: si falla no queda nada a medias
   const stmt = env.DB.prepare(`INSERT INTO expenses (${COLS_ALTA.join(', ')}) VALUES (${COLS_ALTA.map(() => '?').join(', ')})`)
     .bind(T, mes, tab, null, item, amt, monedaDeTarjeta(card, L), null, null, card, 0, esCreditoDe(card, d.pagaDespues), esAhorro(categoria) ? 1 : 0,
       categoria, cats[0] || null, cats[1] || null, fecha, cotizacion, notes || null, grupo ? grupo.id : null, grupo ? grupo.nombre : null, fecha, 'manual', icono);
   return {
-    mes, fijo: false, hecho: false, stmt,
+    mes, fijo: false, hecho: false, stmt, deuda, fecha, moneda: monedaDeTarjeta(card, L), concepto: item,
     resultado: { tab, cotizSource, written: { item, amount: amt, currency, card, category: categoria, cotizacion: cotizacion || null, notes: notes || null, ...(d.pagaDespues === true ? { pagaDespues: true } : {}) } }
   };
 }
@@ -457,6 +462,7 @@ async function addExpense(env, T, data) {
   if (!plan.hecho) {
     const [r] = await env.DB.batch([plan.stmt]);
     plan.resultado = { tab: plan.resultado.tab, row: r.meta.last_row_id, cotizSource: plan.resultado.cotizSource, written: plan.resultado.written };
+    if (plan.deuda) await guardarDeudaGasto(env, T, r.meta.last_row_id, plan.deuda, { fecha: plan.fecha, moneda: plan.moneda, concepto: plan.concepto });
   }
   await recalcularMes(env, T, plan.mes);
   return plan.resultado;
@@ -508,7 +514,10 @@ async function deleteExpense(env, T, [data]) {
   const esperado = String(p.item || '').trim();
   if (!esperado) throw new Error('Falta el ítem esperado (seguridad)');
   const r = await filaVariable(env, T, id, esperado, p.month);
-  await env.DB.prepare(`DELETE FROM expenses WHERE tenant_id = ? AND id = ?`).bind(T, id).run();
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM expenses WHERE tenant_id = ? AND id = ?`).bind(T, id),
+    stmtBorrarDeudaGasto(env, T, id)
+  ]);
   await recalcularMes(env, T, r.mes);
   return { ok: true, tab: tabDeMes(r.mes), row: id, deleted: r.concepto };
 }
@@ -532,6 +541,7 @@ async function updateExpense(env, T, [data]) {
   const cats = splitCategorias(categoria);
   const notes = String(p.notes || '').trim();
   const icono = limpiarIcono(p.icono); // undefined = no tocar
+  const deuda = parseDeuda(p.deuda, amt); // undefined = no tocar la deuda del gasto
   // Fecha nueva: si cambia de mes el gasto se mueve a ese mes (las fechas son reales).
   let fecha = r.fecha, fechaEf = r.fecha_efectiva, origen = r.fecha_origen, mes = r.mes;
   if (p.date) {
@@ -544,6 +554,9 @@ async function updateExpense(env, T, [data]) {
                         WHERE tenant_id = ? AND id = ?`)
     .bind(mes, tabDeMes(mes), item, amt, monedaDeTarjeta(card, monedaLocal(env)), card, esCreditoDe(card, p.pagaDespues), esAhorro(categoria) ? 1 : 0,
       categoria, cats[0] || null, cats[1] || null, fecha, fechaEf, origen, cotiz, notes || null, icono === undefined ? (r.icono || null) : icono, T, id).run();
+  const moneda = monedaDeTarjeta(card, monedaLocal(env));
+  if (deuda !== undefined) await guardarDeudaGasto(env, T, id, deuda, { fecha, moneda, concepto: item });
+  else await env.DB.prepare(`UPDATE deudas SET fecha = ?, moneda = ?, nota = ? WHERE tenant_id = ? AND expense_id = ?`).bind(fecha, moneda, item, T, id).run();
   await recalcularMes(env, T, mes);
   if (mes !== r.mes) await recalcularMes(env, T, r.mes);
   return { ok: true, tab: tabDeMes(mes), row: id, written: { item, amount: amt, card, category: categoria, cotizacion: cotiz, notes: p.notes || '', date: p.date || '' } };

@@ -274,8 +274,8 @@
   #clearHabit { margin-top: 8px; font-size: 14px; padding: 11px; }
 
   /* --- modal editar comida --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
   .hmodal-box { background: white; border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
   .hmodal-box h3 { margin: 0 0 4px; font-size: 17px; }
   .hmodal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -381,6 +381,19 @@
      botones lado a lado y quedaban partidas en cuatro renglones. */
   .argtipos.vert { flex-direction: column; gap: 5px; }
   .argtipos.vert button { text-align: left; padding: 11px 12px; font-size: 14px; }
+  /* Deudas: saldo por persona, selector de tipo y control de deuda en el alta/edición de un gasto. */
+  .deusaldo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #bae6fd; font-size: 14px; }
+  .deusaldo:last-child { border-bottom: none; }
+  .deusaldo b { font-variant-numeric: tabular-nums; text-align: right; }
+  .deusaldo .debo { color: #b91c1c; }
+  .deusaldo .medebe { color: #0f766e; }
+  .deusaldo .saldado { color: #667085; font-weight: 500; }
+  .argmov .at.deu-debo { background: #fee2e2; color: #991b1b; }
+  .argmov .at.deu-baja { background: #dcfce7; color: #15803d; }
+  .argmov .at.deu-sube { background: #fef3c7; color: #92400e; }
+  .argmov.ligado { cursor: default; }
+  .deuda-ctl { margin: 4px 0 2px; }
+  .deuda-ctl .deuda-campos[hidden] { display: none; }
   .argcalc { font-size: 13px; color: #0369a1; text-align: center; margin-top: 8px; min-height: 16px; font-weight: 600; }
   .argmov { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #f0f0f0; font-size: 13px; cursor: pointer; }
   .argmov:last-child { border-bottom: none; }
@@ -715,6 +728,7 @@
   .home-habit  { background: linear-gradient(135deg, #7c3aed, #c4b5fd); }
   .home-aho    { background: linear-gradient(135deg, #064e3b, #047857); }
   .home-arg    { background: linear-gradient(135deg, #1d4ed8, #60a5fa); }
+  .home-deu    { background: linear-gradient(135deg, #be185d, #f472b6); }
   /* :active necesita repetir el gradiente con dos clases (mismo criterio que
      .scan-btn.save:active etc.): la regla genérica button:active del tope del
      archivo tiene más especificidad que una sola clase .home-card y taparía
@@ -725,6 +739,7 @@
   .home-habit:active  { background: linear-gradient(135deg, #6d28d9, #a78bfa); }
   .home-aho:active    { background: linear-gradient(135deg, #053f2e, #065f46); }
   .home-arg:active    { background: linear-gradient(135deg, #1e40af, #3b82f6); }
+  .home-deu:active    { background: linear-gradient(135deg, #9d174d, #ec4899); }
   /* Sin el módulo Argentina quedan 5 tarjetas: la última ocupa el ancho entero. */
   .home-grid > .home-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Barra de cuenta (Ajustes / Salir), discreta al pie de la home. */
@@ -1062,11 +1077,11 @@
   /* --- Modales: entran desde scale .95 + opacity y salen igual de rápido.
      Se quedan en display:flex y se ocultan con visibility para poder animar
      la salida solo con CSS (sin JS). --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
     display: flex; visibility: hidden; opacity: 0; pointer-events: none;
     transition: opacity 0.16s var(--ease), visibility 0s linear 0.16s;
   }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
     visibility: visible; opacity: 1; pointer-events: auto;
     transition: opacity 0.2s var(--ease), visibility 0s;
   }

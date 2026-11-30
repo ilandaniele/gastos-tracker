@@ -24,7 +24,7 @@
     // Selects de moneda: la opción 'UYU' pasa a ser la moneda local; sin ARS fuera del módulo
     // Argentina; sin duplicados (moneda local USD o ARS).
     if (LOCAL_CCY !== 'UYU' || !MOD_PAIS) {
-      ['fCurrency', 'ingMoneda', 'ahoMoneda', 'amMoneda'].forEach(function(id) {
+      ['fCurrency', 'ingMoneda', 'ahoMoneda', 'amMoneda', 'deuMoneda', 'dmMoneda'].forEach(function(id) {
         var s = document.getElementById(id);
         if (!s) return;
         var vistos = {};
@@ -455,7 +455,42 @@
   function mostrarPagaAdd() {
     var box = document.getElementById('fPagaLuegoBox');
     if (box) box.hidden = quickFijo;
+    var dbox = document.getElementById('fDeudaBox');
+    if (dbox) dbox.hidden = quickFijo;
   }
+
+  // "Deuda con otra persona" en el alta y en la edición de un gasto: el gasto suma al mes igual, y además mueve el saldo
+  // de esa persona en Deudas ("lo pagó X" lo sube, "anula deuda" lo baja). Monto vacío = el gasto entero.
+  // Va como deuda: { modo: 'pago'|'anula', persona, monto } (modo '' = sin deuda) en addExpenseSafe/updateExpenseSafe.
+  function deudaCtl(modoId, camposId, personaId, montoId) {
+    var modo = document.getElementById(modoId), campos = document.getElementById(camposId),
+        pers = document.getElementById(personaId), monto = document.getElementById(montoId);
+    function sync() {
+      if (campos && modo) campos.hidden = !modo.value;
+      if (modo && modo.value) cargarPersonasDeuda();
+    }
+    if (modo) modo.addEventListener('change', sync);
+    if (monto) monto.addEventListener('input', function() {
+      var v = monto.value, c = v.replace(/[^0-9.,]/g, '');
+      if (c !== v) monto.value = c;
+    });
+    return {
+      sync: sync,
+      set: function(d) {
+        if (modo) modo.value = d && d.modo ? d.modo : '';
+        if (pers) pers.value = d && d.persona ? d.persona : '';
+        if (monto) monto.value = d && d.monto != null ? d.monto : '';
+        sync();
+      },
+      // Sin deuda -> { modo: '' } (en la edición eso la saca si la tenía).
+      get: function() {
+        if (!modo || !modo.value) return { modo: '' };
+        return { modo: modo.value, persona: (pers && pers.value.trim()) || '', monto: normDec(monto && monto.value) };
+      }
+    };
+  }
+  var deudaAdd = deudaCtl('fDeudaModo', 'fDeudaCampos', 'fDeudaPersona', 'fDeudaMonto');
+  var deudaEdit = deudaCtl('expDeudaModo', 'expDeudaCampos', 'expDeudaPersona', 'expDeudaMonto');
 
   function fillQuick(data) {
     quickFijo = data.kind === 'fijo';
@@ -637,6 +672,8 @@
       icoAdd.cerrar(); icoAdd.set('');
       quickFijo = false; mostrarPagaAdd();
       pagaAdd.set(false);
+      deudaAdd.set(null);
+      deudasLoadedOnce = false; // el saldo cambió: la próxima vez que entre a Deudas se recarga
       // Local date, not UTC (avoids next-day glitch in evening)
       var n = new Date();
       var iso = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
@@ -695,7 +732,14 @@
     // ("Cita + Comida") para que el servidor no lo pise con las reglas de texto.
     var cats = catsAdd.get();
     if (cats.length) { data.category = cats[0]; data.categories = cats.join(' + '); }
-    if (!quickFijo) data.pagaDespues = pagaAdd.get();
+    if (!quickFijo) {
+      data.pagaDespues = pagaAdd.get();
+      var dd = deudaAdd.get();
+      if (dd.modo) {
+        if (!dd.persona) { setStatus('¿Con quién es la deuda?', 'err'); return; }
+        data.deuda = dd;
+      }
+    }
     var icoElegido = icoAdd.get();
     aprender(data.item, cats, icoElegido, catTocadaAMano, icoAdd.tocado());
     if (!icoElegido && !icoAdd.tocado() && APR.ico[aprClave(data.item)]) icoElegido = APR.ico[aprClave(data.item)];
@@ -914,6 +958,7 @@
     // que quedó en la hoja y no el form viejo. Si hay cambios sin guardar se
     // respetan y no se pisan.
     if (panelId === 'argPanel') loadArg();
+    if (panelId === 'deudasPanel') loadDeudas();
     if (panelId === 'ahoPanel') loadAhorros();
     if (panelId === 'tareasPanel') loadTareasPanel();
     if (panelId === 'habitPanel') {
@@ -4724,6 +4769,7 @@
     if (hEl('expItem'))   hEl('expItem').value   = e.item || '';
     if (hEl('expAmount')) hEl('expAmount').value = e.amount != null ? e.amount : '';
     if (hEl('expCard'))   hEl('expCard').value   = e.card || DEFAULT_CARD;
+    deudaEdit.set(e.deuda && Math.abs(e.deuda.monto - e.amount) < 0.005 ? { modo: e.deuda.modo, persona: e.deuda.persona, monto: null } : (e.deuda || null));
     pagaEdit.set(!!e.credito); // con medio de crédito sync() lo deja tildado y deshabilitado
     // La celda puede traer varias categorías ("Cita + Comida"): un chip prendido por cada una.
     catsEdit.cerrar();
@@ -4755,6 +4801,8 @@
     // formulario de Agregar (ver fillQuick/normDec).
     var amount = parseFloat(normDec(hEl('expAmount') && hEl('expAmount').value)) || 0;
     if (!amount) { setStatus('¿Cuánto fue?', 'err'); return; }
+    var deudaNueva = e.fixed ? null : deudaEdit.get();
+    if (deudaNueva && deudaNueva.modo && !deudaNueva.persona) { setStatus('¿Con quién es la deuda?', 'err'); return; }
     var catsNuevas = catsEdit.get();
     var catsCambiaron = catsNuevas.join(' + ') !== catList(e.category).join(' + ') && catsNuevas.length > 0;
     aprender(item, catsNuevas, icoEdit.get(), catsCambiaron, icoEdit.tocado());
@@ -4764,6 +4812,7 @@
         if (r && r.ok) {
           cerrarExpModal();
           setStatus('✓ Actualizado', 'ok');
+          deudasLoadedOnce = false;
           loadDashboard();
         } else { setStatus('✗ ' + ((r && r.error) || 'error'), 'err'); }
       })
@@ -4780,7 +4829,8 @@
         date: (hEl('expFecha') && hEl('expFecha').value) || '',
         cotizacion: normDec(hEl('expCotiz') && hEl('expCotiz').value),
         notes: (hEl('expNotas') && hEl('expNotas').value.trim()) || '',
-        pagaDespues: pagaEdit.get()
+        pagaDespues: pagaEdit.get(),
+        deuda: deudaNueva || undefined
       });
   });
 
@@ -4796,6 +4846,7 @@
         if (r && r.ok) {
           cerrarExpModal();
           setStatus('✓ Borrado: ' + r.deleted, 'ok');
+          deudasLoadedOnce = false;
           loadDashboard();
         } else { setStatus('✗ ' + ((r && r.error) || 'error'), 'err'); }
       })
@@ -6454,4 +6505,219 @@
   });
 
   setTipo('Gasto');
+
+  // ==========================================================
+  // === DEUDAS ===============================================
+  // ==========================================================
+  // Saldo por persona y moneda (positivo = le debo, negativo = me debe). Los movimientos que vienen de un gasto
+  // ("lo pagó X" / "anula deuda") se editan desde el gasto; acá solo se ven.
+  var deudasLoadedOnce = false;
+  var DEU = { tipo: 'debo', movs: [], editRow: null };
+  var DEU_TIPOS = {
+    debo:   { txt: 'Le debo',   cls: 'deu-debo' },
+    pague:  { txt: 'Le pagué',  cls: 'deu-baja' },
+    preste: { txt: 'Le presté', cls: 'deu-sube' },
+    mepago: { txt: 'Me pagó',   cls: 'deu-baja' },
+    gasto_debo:  { txt: 'Pagó por mí', cls: 'deu-debo' },
+    gasto_anula: { txt: 'Cubrí con un gasto', cls: 'deu-baja' }
+  };
+
+  function deuStatus(t, cls) {
+    var el = hEl('deuStatus');
+    if (!el) return;
+    el.className = cls || '';
+    el.textContent = t || '';
+    var ov = hEl('loadingOverlay');
+    if (ov) {
+      if (cls === 'loading') {
+        var x = hEl('loadingText'); if (x) x.textContent = t || 'Guardando...';
+        ov.classList.add('show');
+      } else { ov.classList.remove('show'); }
+    }
+  }
+
+  // Sugerencias de persona (datalist compartido por los campos de persona). Se llena con las que ya tienen movimientos.
+  var deudaPersonasCargadas = false;
+  function pintarPersonasDeuda(personas) {
+    var dl = hEl('deudaPersonas');
+    if (!dl) return;
+    var nombres = ['Mamá'];
+    (personas || []).forEach(function(p) {
+      if (!nombres.some(function(n) { return n.toLowerCase() === p.persona.toLowerCase(); })) nombres.push(p.persona);
+    });
+    dl.innerHTML = nombres.map(function(n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+  }
+  function cargarPersonasDeuda() {
+    if (deudaPersonasCargadas) return;
+    deudaPersonasCargadas = true;
+    google.script.run
+      .withSuccessHandler(function(r) { if (r && r.ok) pintarPersonasDeuda(r.personas); else deudaPersonasCargadas = false; })
+      .withFailureHandler(function() { deudaPersonasCargadas = false; })
+      .getDeudas();
+  }
+
+  function loadDeudas() {
+    deuStatus('Cargando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        deuStatus('', '');
+        if (!r || !r.ok) { deuStatus('✗ ' + ((r && r.error) || 'error'), 'err'); return; }
+        deudasLoadedOnce = true;
+        deudaPersonasCargadas = true;
+        DEU.movs = r.movimientos || [];
+        pintarPersonasDeuda(r.personas);
+        if (hEl('deuFecha') && !hEl('deuFecha').value) hEl('deuFecha').value = todayISO();
+        pintarDeudas(r.personas || []);
+      })
+      .withFailureHandler(function(e) { deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .getDeudas();
+  }
+
+  function pintarDeudas(personas) {
+    var box = hEl('deuSaldos');
+    if (box) {
+      var html = '';
+      personas.forEach(function(p) {
+        var partes = [];
+        Object.keys(p.saldos).forEach(function(mon) {
+          var v = p.saldos[mon];
+          if (!v) return;
+          partes.push(v > 0
+            ? '<span class="debo">Le debo ' + fmt(v, mon) + '</span>'
+            : '<span class="medebe">Me debe ' + fmt(-v, mon) + '</span>');
+        });
+        html += '<div class="deusaldo"><span>' + esc(p.persona) + '</span><b>' +
+          (partes.length ? partes.join('<br>') : '<span class="saldado">Saldado</span>') + '</b></div>';
+      });
+      box.innerHTML = html || '<div class="vacio-txt">Todavía no hay deudas. Cargá la primera acá abajo, o desde un gasto con "Deuda con otra persona".</div>';
+    }
+    var lista = hEl('deuList');
+    if (!lista) return;
+    if (!DEU.movs.length) { lista.innerHTML = '<div class="vacio-txt">Sin movimientos</div>'; return; }
+    var h = '';
+    DEU.movs.forEach(function(m) {
+      var t = DEU_TIPOS[m.tipo] || { txt: m.tipo, cls: '' };
+      var fecha = m.fecha ? m.fecha.slice(8) + '/' + m.fecha.slice(5, 7) : '';
+      var detalle = esc(m.persona) + (m.ligado ? ' <span class="aq">· ' + esc(m.gasto) + '</span>' : (m.nota ? ' <span class="aq">· ' + esc(m.nota) + '</span>' : ''));
+      h += '<div class="argmov' + (m.ligado ? ' ligado' : '') + '" data-row="' + m.row + '">' +
+        '<span class="at ' + t.cls + '">' + esc(t.txt) + '</span>' +
+        '<span class="ad">' + detalle + '</span>' +
+        '<span class="am">' + fmt(Math.abs(m.monto), m.moneda) + '<span class="aq"> ' + fecha + '</span></span>' +
+      '</div>';
+    });
+    lista.innerHTML = h;
+    var filas = lista.querySelectorAll('.argmov');
+    for (var k = 0; k < filas.length; k++) {
+      (function(el) {
+        el.addEventListener('click', function() { abrirDeudaModal(parseInt(el.getAttribute('data-row'), 10)); });
+      })(filas[k]);
+    }
+  }
+
+  function deuMov(row) {
+    for (var i = 0; i < DEU.movs.length; i++) if (DEU.movs[i].row === row) return DEU.movs[i];
+    return null;
+  }
+
+  // ---- Selector de tipo y filtro de los campos de monto ----
+  (function() {
+    var bs = document.querySelectorAll('#deuTipos .deutipo');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener('click', function() {
+        DEU.tipo = this.getAttribute('data-tipo');
+        var todos = document.querySelectorAll('#deuTipos .deutipo');
+        for (var j = 0; j < todos.length; j++) todos[j].classList.toggle('activo', todos[j] === this);
+      });
+    }
+    ['deuMonto', 'dmMonto'].forEach(function(id) {
+      var el = hEl(id);
+      if (el) el.addEventListener('input', function() {
+        var c = el.value.replace(/[^0-9.,]/g, '');
+        if (c !== el.value) el.value = c;
+      });
+    });
+  })();
+
+  // ---- Alta ----
+  if (hEl('deuAdd')) hEl('deuAdd').addEventListener('click', function() {
+    var persona = (hEl('deuPersona') && hEl('deuPersona').value.trim()) || '';
+    var monto = parseFloat(normDec(hEl('deuMonto') && hEl('deuMonto').value)) || 0;
+    if (!persona) { deuStatus('¿Con quién?', 'err'); return; }
+    if (!monto) { deuStatus('¿De cuánto?', 'err'); return; }
+    deuStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) {
+          if (hEl('deuMonto')) hEl('deuMonto').value = '';
+          if (hEl('deuNota')) hEl('deuNota').value = '';
+          loadDeudas();
+        } else deuStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .addDeudaSafe({
+        persona: persona, tipo: DEU.tipo, monto: monto,
+        moneda: (hEl('deuMoneda') && hEl('deuMoneda').value) || LOCAL_CCY,
+        fecha: (hEl('deuFecha') && hEl('deuFecha').value) || todayISO(),
+        nota: (hEl('deuNota') && hEl('deuNota').value.trim()) || ''
+      });
+  });
+
+  // ---- Editar / borrar ----
+  function abrirDeudaModal(row) {
+    var m = deuMov(row);
+    if (!m) return;
+    if (m.ligado) {
+      deuStatus('Ese movimiento viene del gasto "' + m.gasto + '": editalo o sacale la deuda desde el gasto (Dashboard).', 'err');
+      return;
+    }
+    DEU.editRow = row;
+    hEl('dmTipo').value = m.tipo;
+    hEl('dmPersona').value = m.persona;
+    hEl('dmMonto').value = Math.abs(m.monto);
+    hEl('dmMoneda').value = m.moneda;
+    hEl('dmFecha').value = m.fecha || '';
+    hEl('dmNota').value = m.nota || '';
+    hEl('deudaModal').classList.add('show');
+  }
+  function cerrarDeudaModal() {
+    DEU.editRow = null;
+    if (hEl('deudaModal')) hEl('deudaModal').classList.remove('show');
+  }
+  if (hEl('dmCancel')) hEl('dmCancel').addEventListener('click', cerrarDeudaModal);
+  if (hEl('deudaModal')) hEl('deudaModal').addEventListener('click', function(ev) {
+    if (ev.target === hEl('deudaModal')) cerrarDeudaModal();
+  });
+  if (hEl('dmSave')) hEl('dmSave').addEventListener('click', function() {
+    if (DEU.editRow == null) return;
+    var persona = hEl('dmPersona').value.trim();
+    var monto = parseFloat(normDec(hEl('dmMonto').value)) || 0;
+    if (!persona) { deuStatus('¿Con quién?', 'err'); return; }
+    if (!monto) { deuStatus('¿De cuánto?', 'err'); return; }
+    deuStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarDeudaModal(); loadDeudas(); }
+        else deuStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .updateDeudaSafe({
+        row: DEU.editRow, persona: persona, tipo: hEl('dmTipo').value, monto: monto,
+        moneda: hEl('dmMoneda').value, fecha: hEl('dmFecha').value, nota: hEl('dmNota').value.trim()
+      });
+  });
+  if (hEl('dmDelete')) hEl('dmDelete').addEventListener('click', function() {
+    if (DEU.editRow == null) return;
+    if (!confirm('¿Borrar este movimiento?')) return;
+    var row = DEU.editRow;
+    deuStatus('Borrando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        cerrarDeudaModal();
+        if (r && r.ok) loadDeudas();
+        else deuStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { cerrarDeudaModal(); deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .deleteDeudaSafe({ row: row });
+  });
+
 </script>

@@ -14,7 +14,7 @@ const ILAN = 'ilan';
 // Tablas con una fila por dato de la cuenta (columna tenant_id). price_cache e import_log son datos de mercado y del dueño.
 const TABLAS = [
   'expenses', 'month_totals', 'incomes', 'savings', 'settings', 'tasks', 'purchases', 'habit_days', 'habit_log',
-  'foreign_movements', 'foreign_months', 'config', 'sync_state'
+  'foreign_movements', 'foreign_months', 'deudas', 'config', 'sync_state'
 ];
 // Se borran con la cuenta pero no se exportan: son del funcionamiento (sesiones, dispositivos de avisos).
 const TABLAS_SOLO_BORRAR = ['push_subs', 'sesiones'];

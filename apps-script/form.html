@@ -13,6 +13,7 @@
     <button type="button" class="tab" data-panel="habitPanel">🧘 Hábitos</button>
     <button type="button" class="tab" data-panel="ahoPanel">💰 Ahorros</button>
     <button type="button" class="tab" data-panel="argPanel">🇦🇷 Arg</button>
+    <button type="button" class="tab" data-panel="deudasPanel">🤝 Deudas</button>
   </div>
   <div class="tabs-fade" id="tabsFade" aria-hidden="true">›</div>
 </div>
@@ -53,6 +54,11 @@
       <span class="home-card-icon">🇦🇷</span>
       <span class="home-card-title">Argentina</span>
       <span class="home-card-sub">Cuentas con mamá</span>
+    </button>
+    <button type="button" class="home-card home-deu" data-panel="deudasPanel">
+      <span class="home-card-icon">🤝</span>
+      <span class="home-card-title">Deudas</span>
+      <span class="home-card-sub">Quién le debe a quién</span>
     </button>
   </div>
   <!-- Cuenta (solo en el Worker: form-scripts.html la muestra si hay TENANT_CFG) -->
@@ -145,6 +151,18 @@
     <div class="paga-luego" id="fPagaLuegoBox">
       <label class="paga-luego-op" for="fPagaLuego"><input type="checkbox" id="fPagaLuego" aria-describedby="fPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="fPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
+    </div>
+    <div class="deuda-ctl" id="fDeudaBox">
+      <label for="fDeudaModo">Deuda con otra persona</label>
+      <select id="fDeudaModo">
+        <option value="">Sin deuda</option>
+        <option value="pago">Lo pagó otra persona (queda en deuda)</option>
+        <option value="anula">Anula deuda con otra persona</option>
+      </select>
+      <div class="row deuda-campos" id="fDeudaCampos" hidden>
+        <div><label for="fDeudaPersona">Persona</label><input id="fDeudaPersona" list="deudaPersonas" autocomplete="off" placeholder="Mamá"></div>
+        <div><label for="fDeudaMonto">Monto de la deuda</label><input id="fDeudaMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="todo el gasto"></div>
+      </div>
     </div>
     <div class="cat-ico">
       <label id="catLbl" for="catBoxBtn">Categorías (podés elegir varias)</label>
@@ -1012,6 +1030,76 @@
   </div>
 </div>
 
+<datalist id="deudaPersonas"><option value="Mamá"></option></datalist>
+
+<div id="deudasPanel" class="panel">
+  <h1>Deudas</h1>
+
+  <div class="hcard argsaldo">
+    <div class="hcard-title">⚖️ Cómo estamos</div>
+    <div id="deuSaldos"></div>
+  </div>
+
+  <div class="hcard">
+    <div class="hcard-title">➕ ¿Qué hiciste?</div>
+    <div class="argtipos vert" id="deuTipos">
+      <button type="button" class="deutipo activo" data-tipo="debo">🧾 Le debo (me prestó o pagó por mí)</button>
+      <button type="button" class="deutipo" data-tipo="pague">↩️ Le pagué lo que le debía</button>
+      <button type="button" class="deutipo" data-tipo="preste">🤲 Le presté / pagué por él o ella</button>
+      <button type="button" class="deutipo" data-tipo="mepago">💸 Me pagó lo que me debía</button>
+    </div>
+    <label class="hlabel" for="deuPersona">Persona</label>
+    <input type="text" id="deuPersona" list="deudaPersonas" placeholder="Mamá" autocomplete="off">
+    <div class="hscan-row">
+      <div><label class="hlabel" for="deuMonto">Monto</label>
+        <input type="text" id="deuMonto" inputmode="decimal" pattern="[0-9.,]*" autocomplete="off"></div>
+      <div><label class="hlabel" for="deuMoneda">Moneda</label>
+        <select id="deuMoneda"><option value="UYU">UYU</option><option value="USD">USD</option></select></div>
+    </div>
+    <label class="hlabel" for="deuFecha">Fecha</label>
+    <input type="date" id="deuFecha">
+    <label class="hlabel" for="deuNota">Nota (opcional)</label>
+    <input type="text" id="deuNota" autocomplete="off">
+    <button type="button" id="deuAdd">Agregar</button>
+    <div id="deuStatus" data-st role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="hcard">
+    <div class="hcard-title">📋 Movimientos <span class="hhint">tocá uno para editarlo</span></div>
+    <div id="deuList" class="hmeal-list"></div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR DEUDA -->
+<div id="deudaModal">
+  <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="deudaModalTit">
+    <h3 id="deudaModalTit">Editar movimiento</h3>
+    <label class="hlabel" for="dmTipo">Qué fue</label>
+    <select id="dmTipo">
+      <option value="debo">Le debo (me prestó o pagó por mí)</option>
+      <option value="pague">Le pagué lo que le debía</option>
+      <option value="preste">Le presté / pagué por él o ella</option>
+      <option value="mepago">Me pagó lo que me debía</option>
+    </select>
+    <label class="hlabel" for="dmPersona">Persona</label>
+    <input type="text" id="dmPersona" list="deudaPersonas" autocomplete="off">
+    <div class="hscan-row">
+      <div><label class="hlabel" for="dmMonto">Monto</label><input type="text" id="dmMonto" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="hlabel" for="dmMoneda">Moneda</label>
+        <select id="dmMoneda"><option value="UYU">UYU</option><option value="USD">USD</option></select></div>
+    </div>
+    <label class="hlabel" for="dmFecha">Fecha</label>
+    <input type="date" id="dmFecha">
+    <label class="hlabel" for="dmNota">Nota</label>
+    <input type="text" id="dmNota" autocomplete="off">
+    <div class="hmodal-actions">
+      <button type="button" id="dmDelete" class="hdanger">Borrar</button>
+      <button type="button" id="dmCancel" class="hsecondary">Cancelar</button>
+      <button type="button" id="dmSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL EDITAR MOVIMIENTO -->
 <div id="argModal">
   <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="argModalTit">
@@ -1073,6 +1161,18 @@
     <div class="paga-luego exp-solo-var">
       <label class="paga-luego-op" for="expPagaLuego"><input type="checkbox" id="expPagaLuego" aria-describedby="expPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="expPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
+    </div>
+    <div class="deuda-ctl exp-solo-var">
+      <label class="hlabel" for="expDeudaModo">Deuda con otra persona</label>
+      <select id="expDeudaModo">
+        <option value="">Sin deuda</option>
+        <option value="pago">Lo pagó otra persona (queda en deuda)</option>
+        <option value="anula">Anula deuda con otra persona</option>
+      </select>
+      <div class="row deuda-campos" id="expDeudaCampos" hidden>
+        <div><label class="hlabel" for="expDeudaPersona">Persona</label><input id="expDeudaPersona" list="deudaPersonas" autocomplete="off" placeholder="Mamá"></div>
+        <div><label class="hlabel" for="expDeudaMonto">Monto de la deuda</label><input id="expDeudaMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="todo el gasto"></div>
+      </div>
     </div>
     <div class="cat-ico">
       <label class="hlabel" id="grpLbl9" for="expCatsBtn">Categorías (podés elegir varias)</label>

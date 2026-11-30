@@ -279,8 +279,8 @@
   #clearHabit { margin-top: 8px; font-size: 14px; padding: 11px; }
 
   /* --- modal editar comida --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
   .hmodal-box { background: white; border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
   .hmodal-box h3 { margin: 0 0 4px; font-size: 17px; }
   .hmodal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -386,6 +386,19 @@
      botones lado a lado y quedaban partidas en cuatro renglones. */
   .argtipos.vert { flex-direction: column; gap: 5px; }
   .argtipos.vert button { text-align: left; padding: 11px 12px; font-size: 14px; }
+  /* Deudas: saldo por persona, selector de tipo y control de deuda en el alta/edición de un gasto. */
+  .deusaldo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #bae6fd; font-size: 14px; }
+  .deusaldo:last-child { border-bottom: none; }
+  .deusaldo b { font-variant-numeric: tabular-nums; text-align: right; }
+  .deusaldo .debo { color: #b91c1c; }
+  .deusaldo .medebe { color: #0f766e; }
+  .deusaldo .saldado { color: #667085; font-weight: 500; }
+  .argmov .at.deu-debo { background: #fee2e2; color: #991b1b; }
+  .argmov .at.deu-baja { background: #dcfce7; color: #15803d; }
+  .argmov .at.deu-sube { background: #fef3c7; color: #92400e; }
+  .argmov.ligado { cursor: default; }
+  .deuda-ctl { margin: 4px 0 2px; }
+  .deuda-ctl .deuda-campos[hidden] { display: none; }
   .argcalc { font-size: 13px; color: #0369a1; text-align: center; margin-top: 8px; min-height: 16px; font-weight: 600; }
   .argmov { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #f0f0f0; font-size: 13px; cursor: pointer; }
   .argmov:last-child { border-bottom: none; }
@@ -720,6 +733,7 @@
   .home-habit  { background: linear-gradient(135deg, #7c3aed, #c4b5fd); }
   .home-aho    { background: linear-gradient(135deg, #064e3b, #047857); }
   .home-arg    { background: linear-gradient(135deg, #1d4ed8, #60a5fa); }
+  .home-deu    { background: linear-gradient(135deg, #be185d, #f472b6); }
   /* :active necesita repetir el gradiente con dos clases (mismo criterio que
      .scan-btn.save:active etc.): la regla genérica button:active del tope del
      archivo tiene más especificidad que una sola clase .home-card y taparía
@@ -730,6 +744,7 @@
   .home-habit:active  { background: linear-gradient(135deg, #6d28d9, #a78bfa); }
   .home-aho:active    { background: linear-gradient(135deg, #053f2e, #065f46); }
   .home-arg:active    { background: linear-gradient(135deg, #1e40af, #3b82f6); }
+  .home-deu:active    { background: linear-gradient(135deg, #9d174d, #ec4899); }
   /* Sin el módulo Argentina quedan 5 tarjetas: la última ocupa el ancho entero. */
   .home-grid > .home-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Barra de cuenta (Ajustes / Salir), discreta al pie de la home. */
@@ -1067,11 +1082,11 @@
   /* --- Modales: entran desde scale .95 + opacity y salen igual de rápido.
      Se quedan en display:flex y se ocultan con visibility para poder animar
      la salida solo con CSS (sin JS). --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
     display: flex; visibility: hidden; opacity: 0; pointer-events: none;
     transition: opacity 0.16s var(--ease), visibility 0s linear 0.16s;
   }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
     visibility: visible; opacity: 1; pointer-events: auto;
     transition: opacity 0.2s var(--ease), visibility 0s;
   }
@@ -1278,7 +1293,7 @@ input, select { border: 1px solid #3b3b3b; background: rgb(26,26,26); }
 .hdanger { background: #2f1111 !important; color: #de7171 !important; border: 1px solid #5b1c1c !important; }
 .hdanger:active { background: #3b1313 !important; }
 .hsecondary { background: #232323 !important; color: #e0e0e0 !important; }
-#mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { background: rgba(230,230,230,0.45); }
+#mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { background: rgba(230,230,230,0.45); }
 .hmodal-box { background: rgb(26,26,26); }
 .hmodal-x { background: #232323; color: #ababab; }
 .hmodal-x:active { background: #313131; }
@@ -1317,6 +1332,13 @@ input, select { border: 1px solid #3b3b3b; background: rgb(26,26,26); }
 .argrow.queda b { color: #9debe5; }
 .argsep { border: none; border-top: 1px solid #204c64; }
 .argtipos button { background: #1b232a; color: #919cac; }
+.deusaldo { border-bottom: 1px solid #204c64; }
+.deusaldo .debo { color: #de7171; }
+.deusaldo .medebe { color: #9debe5; }
+.deusaldo .saldado { color: #959cab; }
+.argmov .at.deu-debo { background: #3b1313; color: #e08686; }
+.argmov .at.deu-baja { background: #173e24; color: #96e6b4; }
+.argmov .at.deu-sube { background: #4e4318; color: #eaaf8a; }
 .argcalc { color: #86c8ec; }
 .argmov { border-bottom: 1px solid #333333; }
 .argmov .at.carga { background: #173e24; color: #96e6b4; }
@@ -1394,8 +1416,10 @@ input, select { border: 1px solid #3b3b3b; background: rgb(26,26,26); }
 .home-tareas { background: linear-gradient(135deg, #4338ca, #2b337f); }
 .home-habit { background: linear-gradient(135deg, #7c3aed, #2a1d5b); }
 .home-arg { background: linear-gradient(135deg, #1d4ed8, #305e97); }
+.home-deu { background: linear-gradient(135deg, #be185d, #8a3260); }
 .home-tareas:active { background: linear-gradient(135deg, #3730a3, #373995); }
 .home-habit:active { background: linear-gradient(135deg, #6d28d9, #3c2878); }
+.home-deu:active { background: linear-gradient(135deg, #9d174d, #a84074); }
 .home-cuenta a, .home-cuenta button { border: 1px solid #3b3b3b; background: #1a1a1a; color: #aab3c1; }
 .home-cuenta a:active, .home-cuenta button:active { background: #1e2228; }
 .home-cuenta-st { color: #e27c74; }
@@ -1500,6 +1524,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <button type="button" class="tab" data-panel="habitPanel">🧘 Hábitos</button>
     <button type="button" class="tab" data-panel="ahoPanel">💰 Ahorros</button>
     <button type="button" class="tab" data-panel="argPanel">🇦🇷 Arg</button>
+    <button type="button" class="tab" data-panel="deudasPanel">🤝 Deudas</button>
   </div>
   <div class="tabs-fade" id="tabsFade" aria-hidden="true">›</div>
 </div>
@@ -1540,6 +1565,11 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <span class="home-card-icon">🇦🇷</span>
       <span class="home-card-title">Argentina</span>
       <span class="home-card-sub">Cuentas con mamá</span>
+    </button>
+    <button type="button" class="home-card home-deu" data-panel="deudasPanel">
+      <span class="home-card-icon">🤝</span>
+      <span class="home-card-title">Deudas</span>
+      <span class="home-card-sub">Quién le debe a quién</span>
     </button>
   </div>
   <!-- Cuenta (solo en el Worker: form-scripts.html la muestra si hay TENANT_CFG) -->
@@ -1632,6 +1662,18 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <div class="paga-luego" id="fPagaLuegoBox">
       <label class="paga-luego-op" for="fPagaLuego"><input type="checkbox" id="fPagaLuego" aria-describedby="fPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="fPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
+    </div>
+    <div class="deuda-ctl" id="fDeudaBox">
+      <label for="fDeudaModo">Deuda con otra persona</label>
+      <select id="fDeudaModo">
+        <option value="">Sin deuda</option>
+        <option value="pago">Lo pagó otra persona (queda en deuda)</option>
+        <option value="anula">Anula deuda con otra persona</option>
+      </select>
+      <div class="row deuda-campos" id="fDeudaCampos" hidden>
+        <div><label for="fDeudaPersona">Persona</label><input id="fDeudaPersona" list="deudaPersonas" autocomplete="off" placeholder="Mamá"></div>
+        <div><label for="fDeudaMonto">Monto de la deuda</label><input id="fDeudaMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="todo el gasto"></div>
+      </div>
     </div>
     <div class="cat-ico">
       <label id="catLbl" for="catBoxBtn">Categorías (podés elegir varias)</label>
@@ -2499,6 +2541,76 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   </div>
 </div>
 
+<datalist id="deudaPersonas"><option value="Mamá"></option></datalist>
+
+<div id="deudasPanel" class="panel">
+  <h1>Deudas</h1>
+
+  <div class="hcard argsaldo">
+    <div class="hcard-title">⚖️ Cómo estamos</div>
+    <div id="deuSaldos"></div>
+  </div>
+
+  <div class="hcard">
+    <div class="hcard-title">➕ ¿Qué hiciste?</div>
+    <div class="argtipos vert" id="deuTipos">
+      <button type="button" class="deutipo activo" data-tipo="debo">🧾 Le debo (me prestó o pagó por mí)</button>
+      <button type="button" class="deutipo" data-tipo="pague">↩️ Le pagué lo que le debía</button>
+      <button type="button" class="deutipo" data-tipo="preste">🤲 Le presté / pagué por él o ella</button>
+      <button type="button" class="deutipo" data-tipo="mepago">💸 Me pagó lo que me debía</button>
+    </div>
+    <label class="hlabel" for="deuPersona">Persona</label>
+    <input type="text" id="deuPersona" list="deudaPersonas" placeholder="Mamá" autocomplete="off">
+    <div class="hscan-row">
+      <div><label class="hlabel" for="deuMonto">Monto</label>
+        <input type="text" id="deuMonto" inputmode="decimal" pattern="[0-9.,]*" autocomplete="off"></div>
+      <div><label class="hlabel" for="deuMoneda">Moneda</label>
+        <select id="deuMoneda"><option value="UYU">UYU</option><option value="USD">USD</option></select></div>
+    </div>
+    <label class="hlabel" for="deuFecha">Fecha</label>
+    <input type="date" id="deuFecha">
+    <label class="hlabel" for="deuNota">Nota (opcional)</label>
+    <input type="text" id="deuNota" autocomplete="off">
+    <button type="button" id="deuAdd">Agregar</button>
+    <div id="deuStatus" data-st role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="hcard">
+    <div class="hcard-title">📋 Movimientos <span class="hhint">tocá uno para editarlo</span></div>
+    <div id="deuList" class="hmeal-list"></div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR DEUDA -->
+<div id="deudaModal">
+  <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="deudaModalTit">
+    <h3 id="deudaModalTit">Editar movimiento</h3>
+    <label class="hlabel" for="dmTipo">Qué fue</label>
+    <select id="dmTipo">
+      <option value="debo">Le debo (me prestó o pagó por mí)</option>
+      <option value="pague">Le pagué lo que le debía</option>
+      <option value="preste">Le presté / pagué por él o ella</option>
+      <option value="mepago">Me pagó lo que me debía</option>
+    </select>
+    <label class="hlabel" for="dmPersona">Persona</label>
+    <input type="text" id="dmPersona" list="deudaPersonas" autocomplete="off">
+    <div class="hscan-row">
+      <div><label class="hlabel" for="dmMonto">Monto</label><input type="text" id="dmMonto" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="hlabel" for="dmMoneda">Moneda</label>
+        <select id="dmMoneda"><option value="UYU">UYU</option><option value="USD">USD</option></select></div>
+    </div>
+    <label class="hlabel" for="dmFecha">Fecha</label>
+    <input type="date" id="dmFecha">
+    <label class="hlabel" for="dmNota">Nota</label>
+    <input type="text" id="dmNota" autocomplete="off">
+    <div class="hmodal-actions">
+      <button type="button" id="dmDelete" class="hdanger">Borrar</button>
+      <button type="button" id="dmCancel" class="hsecondary">Cancelar</button>
+      <button type="button" id="dmSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL EDITAR MOVIMIENTO -->
 <div id="argModal">
   <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="argModalTit">
@@ -2560,6 +2672,18 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <div class="paga-luego exp-solo-var">
       <label class="paga-luego-op" for="expPagaLuego"><input type="checkbox" id="expPagaLuego" aria-describedby="expPagaLuegoAyuda"> Se paga el mes siguiente</label>
       <p class="paga-luego-ayuda" id="expPagaLuegoAyuda" hidden>Las tarjetas de crédito ya se pagan luego</p>
+    </div>
+    <div class="deuda-ctl exp-solo-var">
+      <label class="hlabel" for="expDeudaModo">Deuda con otra persona</label>
+      <select id="expDeudaModo">
+        <option value="">Sin deuda</option>
+        <option value="pago">Lo pagó otra persona (queda en deuda)</option>
+        <option value="anula">Anula deuda con otra persona</option>
+      </select>
+      <div class="row deuda-campos" id="expDeudaCampos" hidden>
+        <div><label class="hlabel" for="expDeudaPersona">Persona</label><input id="expDeudaPersona" list="deudaPersonas" autocomplete="off" placeholder="Mamá"></div>
+        <div><label class="hlabel" for="expDeudaMonto">Monto de la deuda</label><input id="expDeudaMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="todo el gasto"></div>
+      </div>
     </div>
     <div class="cat-ico">
       <label class="hlabel" id="grpLbl9" for="expCatsBtn">Categorías (podés elegir varias)</label>
@@ -2714,7 +2838,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // Selects de moneda: la opción 'UYU' pasa a ser la moneda local; sin ARS fuera del módulo
     // Argentina; sin duplicados (moneda local USD o ARS).
     if (LOCAL_CCY !== 'UYU' || !MOD_PAIS) {
-      ['fCurrency', 'ingMoneda', 'ahoMoneda', 'amMoneda'].forEach(function(id) {
+      ['fCurrency', 'ingMoneda', 'ahoMoneda', 'amMoneda', 'deuMoneda', 'dmMoneda'].forEach(function(id) {
         var s = document.getElementById(id);
         if (!s) return;
         var vistos = {};
@@ -3145,7 +3269,42 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   function mostrarPagaAdd() {
     var box = document.getElementById('fPagaLuegoBox');
     if (box) box.hidden = quickFijo;
+    var dbox = document.getElementById('fDeudaBox');
+    if (dbox) dbox.hidden = quickFijo;
   }
+
+  // "Deuda con otra persona" en el alta y en la edición de un gasto: el gasto suma al mes igual, y además mueve el saldo
+  // de esa persona en Deudas ("lo pagó X" lo sube, "anula deuda" lo baja). Monto vacío = el gasto entero.
+  // Va como deuda: { modo: 'pago'|'anula', persona, monto } (modo '' = sin deuda) en addExpenseSafe/updateExpenseSafe.
+  function deudaCtl(modoId, camposId, personaId, montoId) {
+    var modo = document.getElementById(modoId), campos = document.getElementById(camposId),
+        pers = document.getElementById(personaId), monto = document.getElementById(montoId);
+    function sync() {
+      if (campos && modo) campos.hidden = !modo.value;
+      if (modo && modo.value) cargarPersonasDeuda();
+    }
+    if (modo) modo.addEventListener('change', sync);
+    if (monto) monto.addEventListener('input', function() {
+      var v = monto.value, c = v.replace(/[^0-9.,]/g, '');
+      if (c !== v) monto.value = c;
+    });
+    return {
+      sync: sync,
+      set: function(d) {
+        if (modo) modo.value = d && d.modo ? d.modo : '';
+        if (pers) pers.value = d && d.persona ? d.persona : '';
+        if (monto) monto.value = d && d.monto != null ? d.monto : '';
+        sync();
+      },
+      // Sin deuda -> { modo: '' } (en la edición eso la saca si la tenía).
+      get: function() {
+        if (!modo || !modo.value) return { modo: '' };
+        return { modo: modo.value, persona: (pers && pers.value.trim()) || '', monto: normDec(monto && monto.value) };
+      }
+    };
+  }
+  var deudaAdd = deudaCtl('fDeudaModo', 'fDeudaCampos', 'fDeudaPersona', 'fDeudaMonto');
+  var deudaEdit = deudaCtl('expDeudaModo', 'expDeudaCampos', 'expDeudaPersona', 'expDeudaMonto');
 
   function fillQuick(data) {
     quickFijo = data.kind === 'fijo';
@@ -3327,6 +3486,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       icoAdd.cerrar(); icoAdd.set('');
       quickFijo = false; mostrarPagaAdd();
       pagaAdd.set(false);
+      deudaAdd.set(null);
+      deudasLoadedOnce = false; // el saldo cambió: la próxima vez que entre a Deudas se recarga
       // Local date, not UTC (avoids next-day glitch in evening)
       var n = new Date();
       var iso = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
@@ -3385,7 +3546,14 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // ("Cita + Comida") para que el servidor no lo pise con las reglas de texto.
     var cats = catsAdd.get();
     if (cats.length) { data.category = cats[0]; data.categories = cats.join(' + '); }
-    if (!quickFijo) data.pagaDespues = pagaAdd.get();
+    if (!quickFijo) {
+      data.pagaDespues = pagaAdd.get();
+      var dd = deudaAdd.get();
+      if (dd.modo) {
+        if (!dd.persona) { setStatus('¿Con quién es la deuda?', 'err'); return; }
+        data.deuda = dd;
+      }
+    }
     var icoElegido = icoAdd.get();
     aprender(data.item, cats, icoElegido, catTocadaAMano, icoAdd.tocado());
     if (!icoElegido && !icoAdd.tocado() && APR.ico[aprClave(data.item)]) icoElegido = APR.ico[aprClave(data.item)];
@@ -3604,6 +3772,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // que quedó en la hoja y no el form viejo. Si hay cambios sin guardar se
     // respetan y no se pisan.
     if (panelId === 'argPanel') loadArg();
+    if (panelId === 'deudasPanel') loadDeudas();
     if (panelId === 'ahoPanel') loadAhorros();
     if (panelId === 'tareasPanel') loadTareasPanel();
     if (panelId === 'habitPanel') {
@@ -7414,6 +7583,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     if (hEl('expItem'))   hEl('expItem').value   = e.item || '';
     if (hEl('expAmount')) hEl('expAmount').value = e.amount != null ? e.amount : '';
     if (hEl('expCard'))   hEl('expCard').value   = e.card || DEFAULT_CARD;
+    deudaEdit.set(e.deuda && Math.abs(e.deuda.monto - e.amount) < 0.005 ? { modo: e.deuda.modo, persona: e.deuda.persona, monto: null } : (e.deuda || null));
     pagaEdit.set(!!e.credito); // con medio de crédito sync() lo deja tildado y deshabilitado
     // La celda puede traer varias categorías ("Cita + Comida"): un chip prendido por cada una.
     catsEdit.cerrar();
@@ -7445,6 +7615,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // formulario de Agregar (ver fillQuick/normDec).
     var amount = parseFloat(normDec(hEl('expAmount') && hEl('expAmount').value)) || 0;
     if (!amount) { setStatus('¿Cuánto fue?', 'err'); return; }
+    var deudaNueva = e.fixed ? null : deudaEdit.get();
+    if (deudaNueva && deudaNueva.modo && !deudaNueva.persona) { setStatus('¿Con quién es la deuda?', 'err'); return; }
     var catsNuevas = catsEdit.get();
     var catsCambiaron = catsNuevas.join(' + ') !== catList(e.category).join(' + ') && catsNuevas.length > 0;
     aprender(item, catsNuevas, icoEdit.get(), catsCambiaron, icoEdit.tocado());
@@ -7454,6 +7626,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         if (r && r.ok) {
           cerrarExpModal();
           setStatus('✓ Actualizado', 'ok');
+          deudasLoadedOnce = false;
           loadDashboard();
         } else { setStatus('✗ ' + ((r && r.error) || 'error'), 'err'); }
       })
@@ -7470,7 +7643,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         date: (hEl('expFecha') && hEl('expFecha').value) || '',
         cotizacion: normDec(hEl('expCotiz') && hEl('expCotiz').value),
         notes: (hEl('expNotas') && hEl('expNotas').value.trim()) || '',
-        pagaDespues: pagaEdit.get()
+        pagaDespues: pagaEdit.get(),
+        deuda: deudaNueva || undefined
       });
   });
 
@@ -7486,6 +7660,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         if (r && r.ok) {
           cerrarExpModal();
           setStatus('✓ Borrado: ' + r.deleted, 'ok');
+          deudasLoadedOnce = false;
           loadDashboard();
         } else { setStatus('✗ ' + ((r && r.error) || 'error'), 'err'); }
       })
@@ -9144,6 +9319,221 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   });
 
   setTipo('Gasto');
+
+  // ==========================================================
+  // === DEUDAS ===============================================
+  // ==========================================================
+  // Saldo por persona y moneda (positivo = le debo, negativo = me debe). Los movimientos que vienen de un gasto
+  // ("lo pagó X" / "anula deuda") se editan desde el gasto; acá solo se ven.
+  var deudasLoadedOnce = false;
+  var DEU = { tipo: 'debo', movs: [], editRow: null };
+  var DEU_TIPOS = {
+    debo:   { txt: 'Le debo',   cls: 'deu-debo' },
+    pague:  { txt: 'Le pagué',  cls: 'deu-baja' },
+    preste: { txt: 'Le presté', cls: 'deu-sube' },
+    mepago: { txt: 'Me pagó',   cls: 'deu-baja' },
+    gasto_debo:  { txt: 'Pagó por mí', cls: 'deu-debo' },
+    gasto_anula: { txt: 'Cubrí con un gasto', cls: 'deu-baja' }
+  };
+
+  function deuStatus(t, cls) {
+    var el = hEl('deuStatus');
+    if (!el) return;
+    el.className = cls || '';
+    el.textContent = t || '';
+    var ov = hEl('loadingOverlay');
+    if (ov) {
+      if (cls === 'loading') {
+        var x = hEl('loadingText'); if (x) x.textContent = t || 'Guardando...';
+        ov.classList.add('show');
+      } else { ov.classList.remove('show'); }
+    }
+  }
+
+  // Sugerencias de persona (datalist compartido por los campos de persona). Se llena con las que ya tienen movimientos.
+  var deudaPersonasCargadas = false;
+  function pintarPersonasDeuda(personas) {
+    var dl = hEl('deudaPersonas');
+    if (!dl) return;
+    var nombres = ['Mamá'];
+    (personas || []).forEach(function(p) {
+      if (!nombres.some(function(n) { return n.toLowerCase() === p.persona.toLowerCase(); })) nombres.push(p.persona);
+    });
+    dl.innerHTML = nombres.map(function(n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+  }
+  function cargarPersonasDeuda() {
+    if (deudaPersonasCargadas) return;
+    deudaPersonasCargadas = true;
+    google.script.run
+      .withSuccessHandler(function(r) { if (r && r.ok) pintarPersonasDeuda(r.personas); else deudaPersonasCargadas = false; })
+      .withFailureHandler(function() { deudaPersonasCargadas = false; })
+      .getDeudas();
+  }
+
+  function loadDeudas() {
+    deuStatus('Cargando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        deuStatus('', '');
+        if (!r || !r.ok) { deuStatus('✗ ' + ((r && r.error) || 'error'), 'err'); return; }
+        deudasLoadedOnce = true;
+        deudaPersonasCargadas = true;
+        DEU.movs = r.movimientos || [];
+        pintarPersonasDeuda(r.personas);
+        if (hEl('deuFecha') && !hEl('deuFecha').value) hEl('deuFecha').value = todayISO();
+        pintarDeudas(r.personas || []);
+      })
+      .withFailureHandler(function(e) { deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .getDeudas();
+  }
+
+  function pintarDeudas(personas) {
+    var box = hEl('deuSaldos');
+    if (box) {
+      var html = '';
+      personas.forEach(function(p) {
+        var partes = [];
+        Object.keys(p.saldos).forEach(function(mon) {
+          var v = p.saldos[mon];
+          if (!v) return;
+          partes.push(v > 0
+            ? '<span class="debo">Le debo ' + fmt(v, mon) + '</span>'
+            : '<span class="medebe">Me debe ' + fmt(-v, mon) + '</span>');
+        });
+        html += '<div class="deusaldo"><span>' + esc(p.persona) + '</span><b>' +
+          (partes.length ? partes.join('<br>') : '<span class="saldado">Saldado</span>') + '</b></div>';
+      });
+      box.innerHTML = html || '<div class="vacio-txt">Todavía no hay deudas. Cargá la primera acá abajo, o desde un gasto con "Deuda con otra persona".</div>';
+    }
+    var lista = hEl('deuList');
+    if (!lista) return;
+    if (!DEU.movs.length) { lista.innerHTML = '<div class="vacio-txt">Sin movimientos</div>'; return; }
+    var h = '';
+    DEU.movs.forEach(function(m) {
+      var t = DEU_TIPOS[m.tipo] || { txt: m.tipo, cls: '' };
+      var fecha = m.fecha ? m.fecha.slice(8) + '/' + m.fecha.slice(5, 7) : '';
+      var detalle = esc(m.persona) + (m.ligado ? ' <span class="aq">· ' + esc(m.gasto) + '</span>' : (m.nota ? ' <span class="aq">· ' + esc(m.nota) + '</span>' : ''));
+      h += '<div class="argmov' + (m.ligado ? ' ligado' : '') + '" data-row="' + m.row + '">' +
+        '<span class="at ' + t.cls + '">' + esc(t.txt) + '</span>' +
+        '<span class="ad">' + detalle + '</span>' +
+        '<span class="am">' + fmt(Math.abs(m.monto), m.moneda) + '<span class="aq"> ' + fecha + '</span></span>' +
+      '</div>';
+    });
+    lista.innerHTML = h;
+    var filas = lista.querySelectorAll('.argmov');
+    for (var k = 0; k < filas.length; k++) {
+      (function(el) {
+        el.addEventListener('click', function() { abrirDeudaModal(parseInt(el.getAttribute('data-row'), 10)); });
+      })(filas[k]);
+    }
+  }
+
+  function deuMov(row) {
+    for (var i = 0; i < DEU.movs.length; i++) if (DEU.movs[i].row === row) return DEU.movs[i];
+    return null;
+  }
+
+  // ---- Selector de tipo y filtro de los campos de monto ----
+  (function() {
+    var bs = document.querySelectorAll('#deuTipos .deutipo');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener('click', function() {
+        DEU.tipo = this.getAttribute('data-tipo');
+        var todos = document.querySelectorAll('#deuTipos .deutipo');
+        for (var j = 0; j < todos.length; j++) todos[j].classList.toggle('activo', todos[j] === this);
+      });
+    }
+    ['deuMonto', 'dmMonto'].forEach(function(id) {
+      var el = hEl(id);
+      if (el) el.addEventListener('input', function() {
+        var c = el.value.replace(/[^0-9.,]/g, '');
+        if (c !== el.value) el.value = c;
+      });
+    });
+  })();
+
+  // ---- Alta ----
+  if (hEl('deuAdd')) hEl('deuAdd').addEventListener('click', function() {
+    var persona = (hEl('deuPersona') && hEl('deuPersona').value.trim()) || '';
+    var monto = parseFloat(normDec(hEl('deuMonto') && hEl('deuMonto').value)) || 0;
+    if (!persona) { deuStatus('¿Con quién?', 'err'); return; }
+    if (!monto) { deuStatus('¿De cuánto?', 'err'); return; }
+    deuStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) {
+          if (hEl('deuMonto')) hEl('deuMonto').value = '';
+          if (hEl('deuNota')) hEl('deuNota').value = '';
+          loadDeudas();
+        } else deuStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .addDeudaSafe({
+        persona: persona, tipo: DEU.tipo, monto: monto,
+        moneda: (hEl('deuMoneda') && hEl('deuMoneda').value) || LOCAL_CCY,
+        fecha: (hEl('deuFecha') && hEl('deuFecha').value) || todayISO(),
+        nota: (hEl('deuNota') && hEl('deuNota').value.trim()) || ''
+      });
+  });
+
+  // ---- Editar / borrar ----
+  function abrirDeudaModal(row) {
+    var m = deuMov(row);
+    if (!m) return;
+    if (m.ligado) {
+      deuStatus('Ese movimiento viene del gasto "' + m.gasto + '": editalo o sacale la deuda desde el gasto (Dashboard).', 'err');
+      return;
+    }
+    DEU.editRow = row;
+    hEl('dmTipo').value = m.tipo;
+    hEl('dmPersona').value = m.persona;
+    hEl('dmMonto').value = Math.abs(m.monto);
+    hEl('dmMoneda').value = m.moneda;
+    hEl('dmFecha').value = m.fecha || '';
+    hEl('dmNota').value = m.nota || '';
+    hEl('deudaModal').classList.add('show');
+  }
+  function cerrarDeudaModal() {
+    DEU.editRow = null;
+    if (hEl('deudaModal')) hEl('deudaModal').classList.remove('show');
+  }
+  if (hEl('dmCancel')) hEl('dmCancel').addEventListener('click', cerrarDeudaModal);
+  if (hEl('deudaModal')) hEl('deudaModal').addEventListener('click', function(ev) {
+    if (ev.target === hEl('deudaModal')) cerrarDeudaModal();
+  });
+  if (hEl('dmSave')) hEl('dmSave').addEventListener('click', function() {
+    if (DEU.editRow == null) return;
+    var persona = hEl('dmPersona').value.trim();
+    var monto = parseFloat(normDec(hEl('dmMonto').value)) || 0;
+    if (!persona) { deuStatus('¿Con quién?', 'err'); return; }
+    if (!monto) { deuStatus('¿De cuánto?', 'err'); return; }
+    deuStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarDeudaModal(); loadDeudas(); }
+        else deuStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .updateDeudaSafe({
+        row: DEU.editRow, persona: persona, tipo: hEl('dmTipo').value, monto: monto,
+        moneda: hEl('dmMoneda').value, fecha: hEl('dmFecha').value, nota: hEl('dmNota').value.trim()
+      });
+  });
+  if (hEl('dmDelete')) hEl('dmDelete').addEventListener('click', function() {
+    if (DEU.editRow == null) return;
+    if (!confirm('¿Borrar este movimiento?')) return;
+    var row = DEU.editRow;
+    deuStatus('Borrando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        cerrarDeudaModal();
+        if (r && r.ok) loadDeudas();
+        else deuStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { cerrarDeudaModal(); deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .deleteDeudaSafe({ row: row });
+  });
+
 </script>
 
 </body></html>
