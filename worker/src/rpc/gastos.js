@@ -23,7 +23,7 @@ export const MODULO = 'gastos';
 const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Plantilla de gastos fijos: es de 'ilan' (las cuentas nuevas no tienen plantilla).
 const FIXED_LABELS = ['Alquiler', 'Gastos comunes', 'Tributos domiciliarios', 'Antel Internet', 'Luz', 'Itau paquete', 'Itaú paquete', 'Sandra Psicologa',
-  'Antel móvil', 'Viandas', 'Ble', 'BlueCross', 'Gimnasio', 'Itaú Crédito', 'Oca'];
+  'Antel móvil', 'Viandas', 'Ble', 'BlueCross', 'Gimnasio', 'Santi Gimnasio', 'Itaú Crédito', 'Oca'];
 const plantillaFijos = (T) => (T === ILAN ? FIXED_LABELS : []);
 const COTIZ_FALLBACK = 40.25; // solo UYU
 const COTIZ_TTL_MS = 10 * 60 * 1000;
@@ -417,11 +417,13 @@ async function planAlta(env, T, ctx, data, grupo) {
     const usdMoneda = esUsdAparte(currency.toUpperCase(), L);
     const ex = existentes.find((e) => stripAccents(e.concepto) === stripAccents(label)) || null;
     const prev = ex ? (usdMoneda ? ex.usd_raw : ex.uyu_raw) : 0;
+    // amountUsd: segundo importe en USD para el mismo fijo (ej. Itaú Crédito se paga en pesos y en dólares).
+    const extraUsd = !usdMoneda && L !== 'USD' ? toNumber(d.amountUsd) : null;
     const uyu = usdMoneda ? (ex ? ex.uyu_raw || 0 : 0) : amt;
-    const usd = usdMoneda ? amt : (ex ? ex.usd_raw || 0 : 0);
+    const usd = usdMoneda ? amt : (extraUsd && extraUsd > 0 ? extraUsd : (ex ? ex.usd_raw || 0 : 0));
     const cat = joinCategorias(classifyItems(label, cfg));
     const cats = splitCategorias(cat);
-    const cotizFila = usdMoneda ? cotizacion : (ex ? ex.cotizacion : null);
+    const cotizFila = usdMoneda || (extraUsd && extraUsd > 0) ? cotizacion : (ex ? ex.cotizacion : null);
     const monto = usd ? usd : uyu, moneda = usd ? 'USD' : L;
     let id;
     if (ex) {
@@ -436,7 +438,7 @@ async function planAlta(env, T, ctx, data, grupo) {
     }
     return {
       mes, fijo: true, hecho: true,
-      resultado: { tab, row: id, fixed: true, cotizSource, written: { item: label, amount: amt, currency: currency.toUpperCase(), prevAmount: prev > 0 ? prev : 0, cotizacion, category: cat, fecha } }
+      resultado: { tab, row: id, fixed: true, cotizSource, written: { item: label, amount: amt, currency: currency.toUpperCase(), ...(extraUsd && extraUsd > 0 ? { amountUsd: extraUsd } : {}), prevAmount: prev > 0 ? prev : 0, cotizacion, category: cat, fecha } }
     };
   }
 

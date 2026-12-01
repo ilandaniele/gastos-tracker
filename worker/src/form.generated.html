@@ -1631,6 +1631,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <button type="button" data-key="fijo_ble">📞Ble</button>
       <button type="button" data-key="fijo_bluecross">⚕️Blue</button>
       <button type="button" data-key="fijo_gimnasio">🏋️Gym</button>
+      <button type="button" data-key="fijo_santi_gym">🏋️Santi</button>
       <button type="button" data-key="fijo_itau_cred">💳Itaú cr</button>
       <button type="button" data-key="fijo_oca">💳Oca</button>
     </div>
@@ -1648,6 +1649,10 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <div><label for="fCurrency">Moneda</label><select id="fCurrency" name="currency" required>
         <option value="UYU">UYU</option><option value="USD">USD</option><option value="ARS">ARS</option>
       </select></div>
+    </div>
+    <div id="fMontoUsdBox" hidden>
+      <label for="fAmountUsd">Monto en USD (el mismo pago, en dólares)</label>
+      <input id="fAmountUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="opcional">
     </div>
     <label for="fCard">Medio de pago</label>
     <select id="fCard" name="card" required>
@@ -3272,6 +3277,15 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     var dbox = document.getElementById('fDeudaBox');
     if (dbox) dbox.hidden = quickFijo;
   }
+  // Itaú Crédito se paga en pesos y en dólares: ese fijo tiene una segunda casilla en USD.
+  function mostrarUsdAdd() {
+    var box = document.getElementById('fMontoUsdBox');
+    if (!box) return;
+    var it = getField('item'), cur = getField('currency');
+    var si = !!(it && /^\s*ita[uú]\s+cr[eé]dito\s*$/i.test(it.value)) && !(cur && cur.value === 'USD');
+    box.hidden = !si;
+    if (!si) { var u = document.getElementById('fAmountUsd'); if (u) u.value = ''; }
+  }
 
   // "Deuda con otra persona" en el alta y en la edición de un gasto: el gasto suma al mes igual, y además mueve el saldo
   // de esa persona en Deudas ("lo pagó X" lo sube, "anula deuda" lo baja). Monto vacío = el gasto entero.
@@ -3317,6 +3331,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     var curField = getField('currency'); if (data.currency && curField) curField.value = data.currency === 'UYU' ? LOCAL_CCY : data.currency;
     var cardField = getField('card'); if (data.card && cardField && hayMedio(data.card)) cardField.value = data.card;
     pagaAdd.sync();
+    mostrarUsdAdd();
     if (data.category) { catsAdd.set([data.category]); catTocadaAMano = true; }
     if (data.amount === undefined || data.amount === null) amountField.focus();
     else {
@@ -3366,6 +3381,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     fijo_ble:        { kind: 'fijo', item: 'Ble',              currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
     fijo_bluecross:  { kind: 'fijo', item: 'BlueCross',        currency: 'UYU', card: 'Débito UYU', category: 'Salud' },
     fijo_gimnasio:   { kind: 'fijo', item: 'Gimnasio',         currency: 'UYU', card: 'Débito UYU', category: 'Gimnasio' },
+    fijo_santi_gym:  { kind: 'fijo', item: 'Santi Gimnasio',   amount: 1300, currency: 'UYU', card: 'Débito UYU', category: 'Gimnasio' },
     fijo_itau_cred:  { kind: 'fijo', item: 'Itaú Crédito',     currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
     fijo_oca:        { kind: 'fijo', item: 'Oca',              currency: 'UYU', card: 'Débito UYU', category: 'Servicios' }
   };
@@ -3461,11 +3477,14 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     var itemField = getField('item');
     if (itemField) itemField.addEventListener('input', function() {
       if (quickFijo) { quickFijo = false; mostrarPagaAdd(); }
+      mostrarUsdAdd();
       autoCorrectCard();
       autoClasificar();
       icoAdd.refrescar();
     });
   })();
+
+  (function() { var c = getField('currency'); if (c) c.addEventListener('change', mostrarUsdAdd); })();
 
   function onSuccess(result) {
     setLocked(false);
@@ -3485,6 +3504,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       catsAdd.set(['Otros']);
       icoAdd.cerrar(); icoAdd.set('');
       quickFijo = false; mostrarPagaAdd();
+      mostrarUsdAdd();
       pagaAdd.set(false);
       deudaAdd.set(null);
       deudasLoadedOnce = false; // el saldo cambió: la próxima vez que entre a Deudas se recarga
@@ -3509,9 +3529,9 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
 
   // Real-time: reemplazar coma por punto en campos numéricos mientras se tipea
   (function(){
-    var numericFields = ['amount', 'cotizacion'];
+    var numericFields = ['amount', 'cotizacion', '#fAmountUsd'];
     numericFields.forEach(function(name){
-      var el = getField(name);
+      var el = name.charAt(0) === '#' ? document.getElementById(name.slice(1)) : getField(name);
       if (!el) return;
       el.addEventListener('input', function(){
         var pos = el.selectionStart;
@@ -3554,6 +3574,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         data.deuda = dd;
       }
     }
+    var usdBox = document.getElementById('fMontoUsdBox'), usdIn = document.getElementById('fAmountUsd');
+    if (usdBox && !usdBox.hidden && usdIn && normDec(usdIn.value)) data.amountUsd = normDec(usdIn.value);
     var icoElegido = icoAdd.get();
     aprender(data.item, cats, icoElegido, catTocadaAMano, icoAdd.tocado());
     if (!icoElegido && !icoAdd.tocado() && APR.ico[aprClave(data.item)]) icoElegido = APR.ico[aprClave(data.item)];

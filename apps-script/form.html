@@ -120,6 +120,7 @@
       <button type="button" data-key="fijo_ble">📞Ble</button>
       <button type="button" data-key="fijo_bluecross">⚕️Blue</button>
       <button type="button" data-key="fijo_gimnasio">🏋️Gym</button>
+      <button type="button" data-key="fijo_santi_gym">🏋️Santi</button>
       <button type="button" data-key="fijo_itau_cred">💳Itaú cr</button>
       <button type="button" data-key="fijo_oca">💳Oca</button>
     </div>
@@ -137,6 +138,10 @@
       <div><label for="fCurrency">Moneda</label><select id="fCurrency" name="currency" required>
         <option value="UYU">UYU</option><option value="USD">USD</option><option value="ARS">ARS</option>
       </select></div>
+    </div>
+    <div id="fMontoUsdBox" hidden>
+      <label for="fAmountUsd">Monto en USD (el mismo pago, en dólares)</label>
+      <input id="fAmountUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="opcional">
     </div>
     <label for="fCard">Medio de pago</label>
     <select id="fCard" name="card" required>
