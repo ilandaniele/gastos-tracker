@@ -139,9 +139,12 @@
         <option value="UYU">UYU</option><option value="USD">USD</option><option value="ARS">ARS</option>
       </select></div>
     </div>
-    <div id="fMontoUsdBox" hidden>
-      <label for="fAmountUsd">Monto en USD (el mismo pago, en dólares)</label>
-      <input id="fAmountUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="opcional">
+    <div id="fMontoUsdBox" class="pago-extra" hidden>
+      <button type="button" id="fUsdAdd" class="pago-mas">＋ Agregar pago en USD</button>
+      <div class="pago-fila" id="fUsdFila" hidden>
+        <div><label for="fAmountUsd">Monto USD</label><input id="fAmountUsd" type="text" inputmode="decimal" autocomplete="off"></div>
+        <button type="button" id="fUsdQuitar" class="pago-quitar" aria-label="Quitar pago en USD">✕</button>
+      </div>
     </div>
     <label for="fCard">Medio de pago</label>
     <select id="fCard" name="card" required>

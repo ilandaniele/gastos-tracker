@@ -465,8 +465,25 @@
     var it = getField('item'), cur = getField('currency');
     var si = !!(it && /^\s*ita[uú]\s+cr[eé]dito\s*$/i.test(it.value)) && !(cur && cur.value === 'USD');
     box.hidden = !si;
-    if (!si) { var u = document.getElementById('fAmountUsd'); if (u) u.value = ''; }
+    if (!si) quitarPagoUsd();
   }
+  // "＋ Agregar pago en USD" abre una fila más de pago; la ✕ la saca.
+  function quitarPagoUsd() {
+    var u = document.getElementById('fAmountUsd'), fila = document.getElementById('fUsdFila'), mas = document.getElementById('fUsdAdd');
+    if (u) u.value = '';
+    if (fila) fila.hidden = true;
+    if (mas) mas.hidden = false;
+  }
+  (function() {
+    var mas = document.getElementById('fUsdAdd'), q = document.getElementById('fUsdQuitar');
+    if (mas) mas.addEventListener('click', function() {
+      var fila = document.getElementById('fUsdFila'), u = document.getElementById('fAmountUsd');
+      if (fila) fila.hidden = false;
+      mas.hidden = true;
+      if (u) u.focus();
+    });
+    if (q) q.addEventListener('click', quitarPagoUsd);
+  })();
 
   // "Deuda con otra persona" en el alta y en la edición de un gasto: el gasto suma al mes igual, y además mueve el saldo
   // de esa persona en Deudas ("lo pagó X" lo sube, "anula deuda" lo baja). Monto vacío = el gasto entero.
@@ -756,7 +773,8 @@
       }
     }
     var usdBox = document.getElementById('fMontoUsdBox'), usdIn = document.getElementById('fAmountUsd');
-    if (usdBox && !usdBox.hidden && usdIn && normDec(usdIn.value)) data.amountUsd = normDec(usdIn.value);
+    var usdFila = document.getElementById('fUsdFila');
+    if (usdBox && !usdBox.hidden && usdFila && !usdFila.hidden && usdIn && normDec(usdIn.value)) data.amountUsd = normDec(usdIn.value);
     var icoElegido = icoAdd.get();
     aprender(data.item, cats, icoElegido, catTocadaAMano, icoAdd.tocado());
     if (!icoElegido && !icoAdd.tocado() && APR.ico[aprClave(data.item)]) icoElegido = APR.ico[aprClave(data.item)];
