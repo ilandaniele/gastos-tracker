@@ -1143,9 +1143,10 @@
     .vacio-txt { color: #667085; font-size: 13px; padding: 6px 2px; }
     .argrow.deuda b.deuda-ok { color: #15803d; }
 
-    /* Editar un gasto fijo: solo monto, categorías, ícono, fecha y cotización. */
+    /* Editar un gasto fijo: montos (local y USD), categorías, ícono, fecha, cotización y Borrar. */
     #expModal.es-fijo .exp-solo-var { display: none; }
-    #expModal.es-fijo .hmodal-actions { grid-template-columns: 1fr 1fr; }
+    .exp-solo-fijo { display: none; }
+    #expModal.es-fijo .exp-solo-fijo { display: block; }
 
     /* Categorías + ícono en una sola fila: los dos contenedores se vuelven "transparentes" (display: contents)
        para que cada botón caiga en su columna y cada panel ocupe todo el ancho debajo. */

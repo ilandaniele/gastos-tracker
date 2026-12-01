@@ -1148,9 +1148,10 @@
     .vacio-txt { color: #667085; font-size: 13px; padding: 6px 2px; }
     .argrow.deuda b.deuda-ok { color: #15803d; }
 
-    /* Editar un gasto fijo: solo monto, categorías, ícono, fecha y cotización. */
+    /* Editar un gasto fijo: montos (local y USD), categorías, ícono, fecha, cotización y Borrar. */
     #expModal.es-fijo .exp-solo-var { display: none; }
-    #expModal.es-fijo .hmodal-actions { grid-template-columns: 1fr 1fr; }
+    .exp-solo-fijo { display: none; }
+    #expModal.es-fijo .exp-solo-fijo { display: block; }
 
     /* Categorías + ícono en una sola fila: los dos contenedores se vuelven "transparentes" (display: contents)
        para que cada botón caiga en su columna y cada panel ocupe todo el ancho debajo. */
@@ -2675,7 +2676,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <label class="hlabel" for="expItem">Ítem</label>
     <input type="text" id="expItem" autocomplete="off">
     <div class="row">
-      <div><label class="hlabel" for="expAmount">Monto</label><input type="text" id="expAmount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
+      <div><label class="hlabel" for="expAmount" id="expAmountLbl">Monto</label><input type="text" id="expAmount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
+      <div class="exp-solo-fijo"><label class="hlabel" for="expAmountUsd">Monto USD</label><input type="text" id="expAmountUsd" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="opcional" autocomplete="off"></div>
       <div class="exp-solo-var"><label class="hlabel" for="expCard">Medio de pago</label>
         <select id="expCard">
           <option>Débito UYU</option>
@@ -2717,7 +2719,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <label class="hlabel exp-solo-var" for="expNotas">Notas</label>
     <input type="text" id="expNotas" class="exp-solo-var" autocomplete="off">
     <div class="hmodal-actions">
-      <button type="button" id="expDelete" class="hdanger exp-solo-var">Borrar</button>
+      <button type="button" id="expDelete" class="hdanger">Borrar</button>
       <button type="button" id="expCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="expSave">Guardar</button>
     </div>
@@ -7311,8 +7313,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   // Una fila de gasto — compartida entre el dashboard (vista del mes) y
   // "Agregar Gasto" (#addGastosList, ver pintarGastosRecientes), mismos datos
   // (DASH_EXPENSES), mismo click-to-editar (abrirExpModal).
-  // Los fijos también se editan (monto, categorías, ícono, fecha, cotización; el modal esconde lo que no aplica
-  // y no deja borrarlos). Llevan además un badge "Fijo".
+  // Los fijos también se editan y se borran (montos en local y USD, categorías, ícono, fecha, cotización; el modal
+  // esconde lo que no aplica). Llevan además un badge "Fijo".
   // o.noFecha: la fecha ya la da el título del día; o.noCat: ya la da el título de la categoría.
   function gastoRowHtml(e, o) {
     o = o || {};
@@ -7631,11 +7633,14 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     for (var i = 0; i < DASH_EXPENSES.length; i++) if (DASH_EXPENSES[i].row === row) { e = DASH_EXPENSES[i]; break; }
     if (!e) return;
     DASH_EDIT_ROW = row;
-    // Gasto fijo: el nombre no se cambia, y medio de pago, "se paga luego", notas y Borrar no aplican (ver .exp-solo-var).
+    // Gasto fijo: el nombre no se cambia, y medio de pago, "se paga luego", deuda y notas no aplican (ver .exp-solo-var).
+    // Tiene dos montos (local y USD, cada uno opcional); un gasto común, uno solo.
     if (hEl('expModal')) hEl('expModal').classList.toggle('es-fijo', !!e.fixed);
     if (hEl('expItem'))   hEl('expItem').readOnly = !!e.fixed;
     if (hEl('expItem'))   hEl('expItem').value   = e.item || '';
-    if (hEl('expAmount')) hEl('expAmount').value = e.amount != null ? e.amount : '';
+    if (hEl('expAmountLbl')) hEl('expAmountLbl').textContent = e.fixed ? 'Monto ' + LOCAL_CCY : 'Monto';
+    if (hEl('expAmount')) hEl('expAmount').value = e.fixed ? (e.uyuRaw || '') : (e.amount != null ? e.amount : '');
+    if (hEl('expAmountUsd')) hEl('expAmountUsd').value = e.fixed ? (e.usdRaw || '') : '';
     if (hEl('expCard'))   hEl('expCard').value   = e.card || DEFAULT_CARD;
     deudaEdit.set(e.deuda && Math.abs(e.deuda.monto - e.amount) < 0.005 ? { modo: e.deuda.modo, persona: e.deuda.persona, monto: null } : (e.deuda || null));
     pagaEdit.set(!!e.credito); // con medio de crédito sync() lo deja tildado y deshabilitado
@@ -7668,7 +7673,8 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // miles): acá el monto usa el mismo formato decimal simple que el
     // formulario de Agregar (ver fillQuick/normDec).
     var amount = parseFloat(normDec(hEl('expAmount') && hEl('expAmount').value)) || 0;
-    if (!amount) { setStatus('¿Cuánto fue?', 'err'); return; }
+    var amountUsd = e.fixed ? (parseFloat(normDec(hEl('expAmountUsd') && hEl('expAmountUsd').value)) || 0) : 0;
+    if (!amount && !amountUsd) { setStatus('¿Cuánto fue?', 'err'); return; }
     var deudaNueva = e.fixed ? null : deudaEdit.get();
     if (deudaNueva && deudaNueva.modo && !deudaNueva.persona) { setStatus('¿Con quién es la deuda?', 'err'); return; }
     var catsNuevas = catsEdit.get();
@@ -7691,6 +7697,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         expectedItem: e.item,
         item: item,
         amount: amount,
+        amountUsd: e.fixed ? amountUsd : undefined,
         card: (hEl('expCard') && hEl('expCard').value) || '',
         category: catsEdit.get().join(' + '),
         icono: icoEdit.get(),
@@ -7707,7 +7714,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     var e = null;
     for (var i = 0; i < DASH_EXPENSES.length; i++) if (DASH_EXPENSES[i].row === DASH_EDIT_ROW) { e = DASH_EXPENSES[i]; break; }
     if (!e) return;
-    if (!confirm('¿Borrar "' + e.item + '"?')) return;
+    if (!confirm(e.fixed ? '¿Borrar el gasto fijo "' + e.item + '" de este mes? (se vuelve a cargar si lo guardás de nuevo)' : '¿Borrar "' + e.item + '"?')) return;
     setStatus('Borrando...', 'loading');
     google.script.run
       .withSuccessHandler(function(r) {

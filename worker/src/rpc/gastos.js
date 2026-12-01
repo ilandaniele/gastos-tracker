@@ -500,7 +500,7 @@ async function addBatch(env, T, [items, group]) {
 }
 
 // ---- Escritura: edición, borrado y categoría ---------------------------------------------------------------
-// permitirFijo: la edición también acepta una fila de gasto fijo (updateExpense la trata aparte); borrar no.
+// permitirFijo: la fila puede ser un gasto fijo (edición y borrado lo aceptan; setExpenseCategory no).
 async function filaVariable(env, T, id, esperado, month, permitirFijo) {
   const r = await env.DB.prepare(`SELECT * FROM expenses WHERE tenant_id = ? AND id = ?`).bind(T, id).first();
   if (!r) throw new Error('Esa fila ya no existe — recargá e intentá de nuevo');
@@ -515,7 +515,7 @@ async function deleteExpense(env, T, [data]) {
   const id = idDe(p);
   const esperado = String(p.item || '').trim();
   if (!esperado) throw new Error('Falta el ítem esperado (seguridad)');
-  const r = await filaVariable(env, T, id, esperado, p.month);
+  const r = await filaVariable(env, T, id, esperado, p.month, true);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM expenses WHERE tenant_id = ? AND id = ?`).bind(T, id),
     stmtBorrarDeudaGasto(env, T, id)
@@ -531,9 +531,10 @@ async function updateExpense(env, T, [data]) {
   if (!expectedItem) throw new Error('Falta el ítem esperado (seguridad)');
   const item = String(p.item || '').trim();
   const amt = toNumber(p.amount);
-  if (!item || amt === null || amt <= 0) throw new Error('Faltan campos requeridos o monto inválido');
+  if (!item) throw new Error('Faltan campos requeridos o monto inválido');
   const r = await filaVariable(env, T, id, expectedItem, p.month, true);
-  if (r.es_fijo) return updateFijo(env, T, p, r, amt);
+  if (r.es_fijo) return updateFijo(env, T, p, r);
+  if (amt === null || amt <= 0) throw new Error('Faltan campos requeridos o monto inválido');
   const card0 = String(p.card || '').trim();
   if (!card0) throw new Error('Falta el medio de pago');
   const ctx = nuevoCtx();
@@ -564,14 +565,25 @@ async function updateExpense(env, T, [data]) {
   return { ok: true, tab: tabDeMes(mes), row: id, written: { item, amount: amt, card, category: categoria, cotizacion: cotiz, notes: p.notes || '', date: p.date || '' } };
 }
 
-// Edita un gasto fijo del mes: monto (del lado que muestra la fila: USD si lo tiene, si no local), categorías,
+// Edita un gasto fijo del mes: montos (local y USD: un fijo puede tener los dos, ej. Itaú Crédito), categorías,
 // ícono, fecha (dentro del mismo mes: hay una fila por fijo y mes) y cotización. El nombre y el medio de pago no
 // cambian: el nombre es lo que reconoce el alta para pisar el monto del mes.
-async function updateFijo(env, T, p, r, amt) {
+// p.amount = monto local, p.amountUsd = monto USD ('' o 0 = sin ese lado; al menos uno). Sin p.amountUsd (cliente
+// viejo) p.amount edita solo el lado que ya mostraba la fila (USD si lo tiene, si no local).
+async function updateFijo(env, T, p, r) {
   const L = monedaLocal(env);
-  const usdLado = !!r.usd_raw;
-  const uyu = usdLado ? (r.uyu_raw || 0) : amt;
-  const usd = usdLado ? amt : (r.usd_raw || 0);
+  let uyu, usd;
+  if (p.amountUsd === undefined) {
+    const amt = toNumber(p.amount);
+    if (amt === null || amt <= 0) throw new Error('Faltan campos requeridos o monto inválido');
+    const usdLado = !!r.usd_raw;
+    uyu = usdLado ? (r.uyu_raw || 0) : amt;
+    usd = usdLado ? amt : (r.usd_raw || 0);
+  } else {
+    uyu = toNumber(p.amount) || 0;
+    usd = toNumber(p.amountUsd) || 0;
+    if (uyu < 0 || usd < 0 || (!uyu && !usd)) throw new Error('Poné un monto en ' + L + ' o en USD');
+  }
   const monto = usd ? usd : uyu, moneda = usd ? 'USD' : L;
   const categoria = splitCategorias(p.category).length ? joinCategorias(splitCategorias(p.category)) : (r.categoria || '');
   const cats = splitCategorias(categoria);
@@ -588,7 +600,7 @@ async function updateFijo(env, T, p, r, amt) {
     .bind(monto, moneda, uyu, usd, categoria, cats[0] || null, cats[1] || null, esAhorro(categoria) ? 1 : 0, fecha, fechaEf, origen,
       cotiz === null ? (r.cotizacion == null ? null : r.cotizacion) : cotiz, icono === undefined ? (r.icono || null) : icono, T, r.id).run();
   await recalcularMes(env, T, r.mes);
-  return { ok: true, tab: tabDeMes(r.mes), row: r.id, fixed: true, written: { item: r.concepto, amount: amt, category: categoria, date: p.date || '' } };
+  return { ok: true, tab: tabDeMes(r.mes), row: r.id, fixed: true, written: { item: r.concepto, amount: uyu, amountUsd: usd, category: categoria, date: p.date || '' } };
 }
 
 // setExpenseCategory(month, row, item, category): solo toca la categoría (una o varias separadas por " + ").

@@ -4478,8 +4478,8 @@
   // Una fila de gasto — compartida entre el dashboard (vista del mes) y
   // "Agregar Gasto" (#addGastosList, ver pintarGastosRecientes), mismos datos
   // (DASH_EXPENSES), mismo click-to-editar (abrirExpModal).
-  // Los fijos también se editan (monto, categorías, ícono, fecha, cotización; el modal esconde lo que no aplica
-  // y no deja borrarlos). Llevan además un badge "Fijo".
+  // Los fijos también se editan y se borran (montos en local y USD, categorías, ícono, fecha, cotización; el modal
+  // esconde lo que no aplica). Llevan además un badge "Fijo".
   // o.noFecha: la fecha ya la da el título del día; o.noCat: ya la da el título de la categoría.
   function gastoRowHtml(e, o) {
     o = o || {};
@@ -4798,11 +4798,14 @@
     for (var i = 0; i < DASH_EXPENSES.length; i++) if (DASH_EXPENSES[i].row === row) { e = DASH_EXPENSES[i]; break; }
     if (!e) return;
     DASH_EDIT_ROW = row;
-    // Gasto fijo: el nombre no se cambia, y medio de pago, "se paga luego", notas y Borrar no aplican (ver .exp-solo-var).
+    // Gasto fijo: el nombre no se cambia, y medio de pago, "se paga luego", deuda y notas no aplican (ver .exp-solo-var).
+    // Tiene dos montos (local y USD, cada uno opcional); un gasto común, uno solo.
     if (hEl('expModal')) hEl('expModal').classList.toggle('es-fijo', !!e.fixed);
     if (hEl('expItem'))   hEl('expItem').readOnly = !!e.fixed;
     if (hEl('expItem'))   hEl('expItem').value   = e.item || '';
-    if (hEl('expAmount')) hEl('expAmount').value = e.amount != null ? e.amount : '';
+    if (hEl('expAmountLbl')) hEl('expAmountLbl').textContent = e.fixed ? 'Monto ' + LOCAL_CCY : 'Monto';
+    if (hEl('expAmount')) hEl('expAmount').value = e.fixed ? (e.uyuRaw || '') : (e.amount != null ? e.amount : '');
+    if (hEl('expAmountUsd')) hEl('expAmountUsd').value = e.fixed ? (e.usdRaw || '') : '';
     if (hEl('expCard'))   hEl('expCard').value   = e.card || DEFAULT_CARD;
     deudaEdit.set(e.deuda && Math.abs(e.deuda.monto - e.amount) < 0.005 ? { modo: e.deuda.modo, persona: e.deuda.persona, monto: null } : (e.deuda || null));
     pagaEdit.set(!!e.credito); // con medio de crédito sync() lo deja tildado y deshabilitado
@@ -4835,7 +4838,8 @@
     // miles): acá el monto usa el mismo formato decimal simple que el
     // formulario de Agregar (ver fillQuick/normDec).
     var amount = parseFloat(normDec(hEl('expAmount') && hEl('expAmount').value)) || 0;
-    if (!amount) { setStatus('¿Cuánto fue?', 'err'); return; }
+    var amountUsd = e.fixed ? (parseFloat(normDec(hEl('expAmountUsd') && hEl('expAmountUsd').value)) || 0) : 0;
+    if (!amount && !amountUsd) { setStatus('¿Cuánto fue?', 'err'); return; }
     var deudaNueva = e.fixed ? null : deudaEdit.get();
     if (deudaNueva && deudaNueva.modo && !deudaNueva.persona) { setStatus('¿Con quién es la deuda?', 'err'); return; }
     var catsNuevas = catsEdit.get();
@@ -4858,6 +4862,7 @@
         expectedItem: e.item,
         item: item,
         amount: amount,
+        amountUsd: e.fixed ? amountUsd : undefined,
         card: (hEl('expCard') && hEl('expCard').value) || '',
         category: catsEdit.get().join(' + '),
         icono: icoEdit.get(),
@@ -4874,7 +4879,7 @@
     var e = null;
     for (var i = 0; i < DASH_EXPENSES.length; i++) if (DASH_EXPENSES[i].row === DASH_EDIT_ROW) { e = DASH_EXPENSES[i]; break; }
     if (!e) return;
-    if (!confirm('¿Borrar "' + e.item + '"?')) return;
+    if (!confirm(e.fixed ? '¿Borrar el gasto fijo "' + e.item + '" de este mes? (se vuelve a cargar si lo guardás de nuevo)' : '¿Borrar "' + e.item + '"?')) return;
     setStatus('Borrando...', 'loading');
     google.script.run
       .withSuccessHandler(function(r) {

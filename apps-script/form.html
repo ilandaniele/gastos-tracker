@@ -1153,7 +1153,8 @@
     <label class="hlabel" for="expItem">Ítem</label>
     <input type="text" id="expItem" autocomplete="off">
     <div class="row">
-      <div><label class="hlabel" for="expAmount">Monto</label><input type="text" id="expAmount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
+      <div><label class="hlabel" for="expAmount" id="expAmountLbl">Monto</label><input type="text" id="expAmount" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off"></div>
+      <div class="exp-solo-fijo"><label class="hlabel" for="expAmountUsd">Monto USD</label><input type="text" id="expAmountUsd" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="opcional" autocomplete="off"></div>
       <div class="exp-solo-var"><label class="hlabel" for="expCard">Medio de pago</label>
         <select id="expCard">
           <option>Débito UYU</option>
@@ -1195,7 +1196,7 @@
     <label class="hlabel exp-solo-var" for="expNotas">Notas</label>
     <input type="text" id="expNotas" class="exp-solo-var" autocomplete="off">
     <div class="hmodal-actions">
-      <button type="button" id="expDelete" class="hdanger exp-solo-var">Borrar</button>
+      <button type="button" id="expDelete" class="hdanger">Borrar</button>
       <button type="button" id="expCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="expSave">Guardar</button>
     </div>
