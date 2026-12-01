@@ -4494,9 +4494,11 @@
     if (e.credito) tags += '<span class="gx-tag cred">💳 se paga luego</span>';
     else if (e.ahorro) tags += '<span class="gx-tag aho">🏦 ahorro, no suma</span>';
     var muted = (e.credito || e.ahorro) ? ' muted' : '';
+    // Un fijo con gasto en local y en USD (ej. Itaú Crédito) muestra los dos: el local arriba y el USD debajo.
+    var amtHtml = (e.fixed && e.uyuRaw && e.usdRaw) ? fmt(e.uyuRaw, LOCAL_CCY) + '<small>' + fmt(e.usdRaw, 'USD') + '</small>' : fmt(e.amount, e.currency);
     return '<div class="' + cls + '"' + attr + '>' + catTile(cats[0], false, e.item, e.icono) +
       '<div class="gx-main"><div class="gx-name">' + esc(e.item) + '</div>' + ((sub.length || tags) ? '<div class="gx-sub">' + sub.join('<i class="sep"></i>') + (tags ? (sub.length ? ' ' : '') + tags : '') + '</div>' : '') + '</div>' +
-      '<div class="gx-amt' + muted + '">' + fmt(e.amount, e.currency) + '</div></div>';
+      '<div class="gx-amt' + muted + '">' + amtHtml + '</div></div>';
   }
   // Lista de gastos con los tickets agrupados (e.grupo, ver _parseGrupo en
   // Code.gs): los productos de un mismo ticket salen como UN ítem con el total
