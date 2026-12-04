@@ -279,8 +279,8 @@
   #clearHabit { margin-top: 8px; font-size: 14px; padding: 11px; }
 
   /* --- modal editar comida --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #aliModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #aliModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
   .hmodal-box { background: white; border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
   .hmodal-box h3 { margin: 0 0 4px; font-size: 17px; }
   .hmodal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -741,6 +741,7 @@
   .home-aho    { background: linear-gradient(135deg, #064e3b, #047857); }
   .home-arg    { background: linear-gradient(135deg, #1d4ed8, #60a5fa); }
   .home-deu    { background: linear-gradient(135deg, #be185d, #f472b6); }
+  .home-ali    { background: linear-gradient(135deg, #c2410c, #ea580c); }
   /* :active necesita repetir el gradiente con dos clases (mismo criterio que
      .scan-btn.save:active etc.): la regla genérica button:active del tope del
      archivo tiene más especificidad que una sola clase .home-card y taparía
@@ -752,6 +753,55 @@
   .home-aho:active    { background: linear-gradient(135deg, #053f2e, #065f46); }
   .home-arg:active    { background: linear-gradient(135deg, #1e40af, #3b82f6); }
   .home-deu:active    { background: linear-gradient(135deg, #9d174d, #ec4899); }
+  .home-ali:active    { background: linear-gradient(135deg, #9a3412, #c2410c); }
+  /* =====================================================================
+     COMIDA (alimentos permitidos / no permitidos): lista con miniatura, filtros por estado, ficha con foto.
+     Colores por estado: verde = sí, ámbar = cuidado, rojo = no, índigo = por probar.
+     ===================================================================== */
+  .ali-vistas { margin-bottom: 12px; }
+  .ali-vistas button, .ali-filtros button, .ali-estados button { margin: 0; }
+  .ali-filtros { gap: 4px; }
+  .ali-filtros button { padding: 10px 2px; font-size: 14px; min-width: 0; }
+  .ali-filtros .ali-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ali-estados { flex-wrap: wrap; }
+  .ali-estados button { flex: 1 1 45%; }
+  .ali-estados button.activo[data-estado="si"] { background: #15803d; }
+  .ali-estados button.activo[data-estado="cuidado"] { background: #b45309; }
+  .ali-estados button.activo[data-estado="no"] { background: #b91c1c; }
+  .ali-estados button.activo[data-estado="probar"] { background: #4338ca; }
+  .ali-buscar { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin: 10px 0 4px; }
+  .ali-lista { margin: 6px 0 4px; }
+  .ali-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 8px 2px; background: transparent; color: #1a1a1a;
+              border: none; border-bottom: 1px solid #f0f0f0; border-radius: 0; text-align: left; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .ali-item:last-child { border-bottom: none; }
+  .ali-item:active { background: #f5f5f5; }
+  .ali-th { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 10px; background: #f2f4f7; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
+  .ali-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ali-txt { flex: 1; min-width: 0; }
+  .ali-txt b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ali-txt small { display: block; font-size: 12px; font-weight: 400; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ali-pill { flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .ali-pill.si { background: #dcfce7; color: #15803d; }
+  .ali-pill.cuidado { background: #fef3c7; color: #92400e; }
+  .ali-pill.no { background: #fee2e2; color: #991b1b; }
+  .ali-pill.probar { background: #e0e7ff; color: #3730a3; }
+  .ali-foto { position: relative; margin: 10px 0 6px; border-radius: 12px; overflow: hidden; background: #f2f4f7; }
+  .ali-foto img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+  .ali-foto-btn { display: block; width: 100%; margin: 0; padding: 26px 10px; background: #f2f4f7; color: #475467; border: 1px dashed #cbd2d9; border-radius: 12px; font-size: 15px; font-weight: 600; }
+  .ali-foto-btn:active { background: #e4e7ec; }
+  .ali-foto img:not([hidden]) + .ali-foto-btn { display: none; }
+  .ali-foto-acc { display: flex; gap: 8px; }
+  .ali-foto-acc button { flex: 1; margin: 0; padding: 10px 4px; font-size: 13px; }
+  .ali-foto-acc button[hidden] { display: none; }
+  textarea { width: 100%; padding: 12px 14px; border: 1px solid #e5e5e5; border-radius: 8px; font-size: 16px; font-family: inherit; background: white; resize: vertical; box-sizing: border-box; }
+  textarea:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.14); }
+  .ali-notas .ali-nota { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; line-height: 1.4; }
+  .ali-notas .ali-nota:last-child { border-bottom: none; }
+  .ali-nota .ali-ntxt { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: anywhere; }
+  .ali-nota.hecho .ali-ntxt { color: #98a2b3; text-decoration: line-through; }
+  .ali-nota input[type=checkbox] { flex: 0 0 22px; width: 22px; height: 22px; min-height: 22px; margin: 1px 0 0; padding: 0; accent-color: #0f766e; -webkit-appearance: checkbox; appearance: auto; }
+  .ali-nota .ali-ndel { flex: 0 0 auto; width: 36px; height: 36px; margin: -6px -6px -6px 0; padding: 0; background: transparent; color: #98a2b3; border: none; font-size: 16px; }
+  .ali-nota .ali-ndel:active { color: #b91c1c; }
   /* Sin el módulo Argentina quedan 5 tarjetas: la última ocupa el ancho entero. */
   .home-grid > .home-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Barra de cuenta (Ajustes / Salir), discreta al pie de la home. */
@@ -1089,11 +1139,11 @@
   /* --- Modales: entran desde scale .95 + opacity y salen igual de rápido.
      Se quedan en display:flex y se ocultan con visibility para poder animar
      la salida solo con CSS (sin JS). --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #aliModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
     display: flex; visibility: hidden; opacity: 0; pointer-events: none;
     transition: opacity 0.16s var(--ease), visibility 0s linear 0.16s;
   }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #aliModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
     visibility: visible; opacity: 1; pointer-events: auto;
     transition: opacity 0.2s var(--ease), visibility 0s;
   }
@@ -1301,7 +1351,7 @@ input, select { border: 1px solid #3b3b3b; background: rgb(26,26,26); }
 .hdanger { background: #2f1111 !important; color: #de7171 !important; border: 1px solid #5b1c1c !important; }
 .hdanger:active { background: #3b1313 !important; }
 .hsecondary { background: #232323 !important; color: #e0e0e0 !important; }
-#mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { background: rgba(230,230,230,0.45); }
+#mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #aliModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { background: rgba(230,230,230,0.45); }
 .hmodal-box { background: rgb(26,26,26); }
 .hmodal-x { background: #232323; color: #ababab; }
 .hmodal-x:active { background: #313131; }
@@ -1432,6 +1482,20 @@ button.pago-quitar:active { background: #4c1a17; }
 .home-tareas:active { background: linear-gradient(135deg, #3730a3, #373995); }
 .home-habit:active { background: linear-gradient(135deg, #6d28d9, #3c2878); }
 .home-deu:active { background: linear-gradient(135deg, #9d174d, #a84074); }
+.ali-item { background: transparent; color: #e0e0e0; border: none; border-bottom: 1px solid #333333; }
+.ali-item:active { background: #232323; }
+.ali-th { background: #1e2228; }
+.ali-txt small { color: #959cab; }
+.ali-pill.si { background: #173e24; color: #96e6b4; }
+.ali-pill.cuidado { background: #4e4318; color: #eaaf8a; }
+.ali-pill.no { background: #3b1313; color: #e08686; }
+.ali-pill.probar { background: #121c3d; color: #8580d1; }
+.ali-foto { background: #1e2228; }
+.ali-foto-btn { background: #1e2228; color: #aab3c1; border: 1px dashed #42484e; }
+.ali-foto-btn:active { background: #2a2d33; }
+textarea { border: 1px solid #3b3b3b; background: rgb(26,26,26); }
+.ali-notas .ali-nota { border-bottom: 1px solid #333333; }
+.ali-nota .ali-ndel:active { color: #de7171; }
 .home-cuenta a, .home-cuenta button { border: 1px solid #3b3b3b; background: #1a1a1a; color: #aab3c1; }
 .home-cuenta a:active, .home-cuenta button:active { background: #1e2228; }
 .home-cuenta-st { color: #e27c74; }
@@ -1537,6 +1601,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <button type="button" class="tab" data-panel="ahoPanel">💰 Ahorros</button>
     <button type="button" class="tab" data-panel="argPanel">🇦🇷 Arg</button>
     <button type="button" class="tab" data-panel="deudasPanel">🤝 Deudas</button>
+    <button type="button" class="tab" data-panel="aliPanel">🥗 Comida</button>
   </div>
   <div class="tabs-fade" id="tabsFade" aria-hidden="true">›</div>
 </div>
@@ -1582,6 +1647,11 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <span class="home-card-icon">🤝</span>
       <span class="home-card-title">Deudas</span>
       <span class="home-card-sub">Quién le debe a quién</span>
+    </button>
+    <button type="button" class="home-card home-ali" data-panel="aliPanel">
+      <span class="home-card-icon">🥗</span>
+      <span class="home-card-title">Comida</span>
+      <span class="home-card-sub">Qué me cae bien y qué no</span>
     </button>
   </div>
   <!-- Cuenta (solo en el Worker: form-scripts.html la muestra si hay TENANT_CFG) -->
@@ -2627,6 +2697,101 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <button type="button" id="dmDelete" class="hdanger">Borrar</button>
       <button type="button" id="dmCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="dmSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALIMENTOS: qué me cae bien y qué no -->
+<div id="aliPanel" class="panel">
+  <h1>Comida</h1>
+
+  <div class="argtipos ali-vistas" id="aliVistas">
+    <button type="button" class="alivista activo" data-vista="lista">Alimentos</button>
+    <button type="button" class="alivista" data-vista="reglas">Reglas y pendientes</button>
+  </div>
+
+  <div id="aliVistaLista">
+    <div class="hcard">
+      <div class="argtipos ali-filtros" id="aliFiltros" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="alifiltro activo" data-estado="">Todos</button>
+        <button type="button" class="alifiltro" data-estado="si">✅ <span class="ali-n" data-n="si"></span></button>
+        <button type="button" class="alifiltro" data-estado="cuidado">⚠️ <span class="ali-n" data-n="cuidado"></span></button>
+        <button type="button" class="alifiltro" data-estado="no">❌ <span class="ali-n" data-n="no"></span></button>
+        <button type="button" class="alifiltro" data-estado="probar">🧪 <span class="ali-n" data-n="probar"></span></button>
+      </div>
+      <div class="ali-buscar">
+        <input type="search" id="aliBuscar" placeholder="Buscar alimento" autocomplete="off" aria-label="Buscar alimento">
+        <select id="aliCatFiltro" aria-label="Categoría"></select>
+      </div>
+      <div id="aliLista" class="ali-lista"></div>
+      <button type="button" id="aliAdd">+ Agregar alimento</button>
+    </div>
+  </div>
+
+  <div id="aliVistaReglas" hidden>
+    <div class="hcard">
+      <div class="hcard-title">⏳ Pendientes</div>
+      <div id="aliN-pendiente" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">📌 Reglas</div>
+      <div id="aliN-regla" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">📊 Datos</div>
+      <div id="aliN-dato" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">📝 Lo que comí y cómo cayó</div>
+      <div id="aliN-registro" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">➕ Agregar nota</div>
+      <label class="hlabel" for="aliNotaTipo">Dónde va</label>
+      <select id="aliNotaTipo">
+        <option value="pendiente">Pendiente</option>
+        <option value="regla">Regla</option>
+        <option value="dato">Dato</option>
+        <option value="registro">Lo que comí</option>
+      </select>
+      <label class="hlabel" for="aliNotaTexto">Texto</label>
+      <input type="text" id="aliNotaTexto" autocomplete="off" maxlength="600">
+      <button type="button" id="aliNotaAdd">Agregar</button>
+    </div>
+  </div>
+  <div id="aliStatus" data-st role="status" aria-live="polite"></div>
+</div>
+
+<!-- MODAL FICHA DE ALIMENTO -->
+<div id="aliModal">
+  <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="aliModalTit">
+    <h3 id="aliModalTit">Alimento</h3>
+    <div class="ali-foto" id="aliFotoBox">
+      <img id="aliFotoImg" alt="" hidden>
+      <button type="button" id="aliFotoBtn" class="ali-foto-btn">📷 Agregar foto</button>
+    </div>
+    <div class="ali-foto-acc">
+      <button type="button" id="aliFotoCambiar" class="hsecondary" hidden>Cambiar foto</button>
+      <button type="button" id="aliFotoQuitar" class="hsecondary" hidden>Quitar foto</button>
+    </div>
+    <input type="file" id="aliFotoFile" accept="image/*" hidden>
+    <label class="hlabel" for="aliNombre">Nombre</label>
+    <input type="text" id="aliNombre" autocomplete="off" maxlength="80">
+    <div class="hlabel" id="aliEstadoLbl">Estado</div>
+    <div class="argtipos ali-estados" id="aliEstados" role="group" aria-labelledby="aliEstadoLbl">
+      <button type="button" class="aliestado" data-estado="si">✅ Sí</button>
+      <button type="button" class="aliestado" data-estado="cuidado">⚠️ Cuidado</button>
+      <button type="button" class="aliestado" data-estado="no">❌ No</button>
+      <button type="button" class="aliestado" data-estado="probar">🧪 Probar</button>
+    </div>
+    <label class="hlabel" for="aliCategoria">Categoría</label>
+    <select id="aliCategoria"></select>
+    <label class="hlabel" for="aliNota">Nota (cómo me cae, cantidad, marca...)</label>
+    <textarea id="aliNota" rows="4" maxlength="600"></textarea>
+    <div class="hmodal-actions">
+      <button type="button" id="aliDelete" class="hdanger">Borrar</button>
+      <button type="button" id="aliCancel" class="hsecondary">Cancelar</button>
+      <button type="button" id="aliSave">Guardar</button>
     </div>
   </div>
 </div>
@@ -3829,6 +3994,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // respetan y no se pisan.
     if (panelId === 'argPanel') loadArg();
     if (panelId === 'deudasPanel') loadDeudas();
+    if (panelId === 'aliPanel') loadAlimentos();
     if (panelId === 'ahoPanel') loadAhorros();
     if (panelId === 'tareasPanel') loadTareasPanel();
     if (panelId === 'habitPanel') {
@@ -9595,6 +9761,311 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       })
       .withFailureHandler(function(e) { cerrarDeudaModal(); deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
       .deleteDeudaSafe({ row: row });
+  });
+
+
+  // ==========================================================
+  // === COMIDA (alimentos permitidos / no permitidos) ========
+  // ==========================================================
+  // Cada alimento tiene un estado (si / cuidado / no / probar), categoría, nota y una foto opcional. La lista trae solo la
+  // miniatura; la foto grande se pide al abrir la ficha. Las reglas, datos, registro y pendientes son notas sueltas.
+  var ALI = { items: [], notas: [], estado: '', q: '', cat: '', editRow: null, foto: undefined, fotoActual: '', cargado: false };
+  var ALI_CATS = [
+    ['carnes', '🥩 Carnes'], ['pescados', '🐟 Pescados'], ['lacteos', '🧀 Lácteos'], ['harinas', '🍞 Harinas y cereales'],
+    ['platos', '🍕 Platos y comidas hechas'], ['snacks', '🍟 Snacks'], ['verduras', '🥦 Verduras y legumbres'], ['frutas', '🍎 Frutas'],
+    ['bebidas', '☕ Bebidas'], ['dulces', '🍫 Dulces'], ['condimentos', '🌶️ Condimentos'], ['suplementos', '💊 Suplementos'], ['otros', '🍽️ Otros']
+  ];
+  var ALI_ESTADO_TXT = { si: 'Sí', cuidado: 'Cuidado', no: 'No', probar: 'Probar' };
+  var ALI_ESTADO_ICO = { si: '✅', cuidado: '⚠️', no: '❌', probar: '🧪' };
+  function aliCatIcono(c) {
+    for (var i = 0; i < ALI_CATS.length; i++) if (ALI_CATS[i][0] === c) return ALI_CATS[i][1].split(' ')[0];
+    return '🍽️';
+  }
+  function aliSinTildes(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  function aliStatus(t, cls) {
+    var el = hEl('aliStatus');
+    if (!el) return;
+    el.className = cls || '';
+    el.textContent = t || '';
+    var ov = hEl('loadingOverlay');
+    if (ov) {
+      if (cls === 'loading') {
+        var x = hEl('loadingText'); if (x) x.textContent = t || 'Guardando...';
+        ov.classList.add('show');
+      } else { ov.classList.remove('show'); }
+    }
+  }
+
+  function aliLlenarCategorias() {
+    var f = hEl('aliCatFiltro'), m = hEl('aliCategoria');
+    if (f && !f.options.length) {
+      f.innerHTML = '<option value="">Todas</option>' + ALI_CATS.map(function(c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
+    }
+    if (m && !m.options.length) {
+      m.innerHTML = ALI_CATS.map(function(c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
+    }
+  }
+
+  function loadAlimentos() {
+    aliLlenarCategorias();
+    aliStatus('Cargando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        aliStatus('', '');
+        if (!r || !r.ok) { aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); return; }
+        ALI.cargado = true;
+        ALI.items = r.alimentos || [];
+        ALI.notas = r.notas || [];
+        pintarAlimentos();
+        pintarNotasAli();
+      })
+      .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .getAlimentos();
+  }
+
+  function pintarAlimentos() {
+    var cuenta = { si: 0, cuidado: 0, no: 0, probar: 0 };
+    ALI.items.forEach(function(a) { if (cuenta[a.estado] != null) cuenta[a.estado]++; });
+    var ns = document.querySelectorAll('#aliFiltros .ali-n');
+    for (var i = 0; i < ns.length; i++) ns[i].textContent = cuenta[ns[i].getAttribute('data-n')];
+    var q = aliSinTildes(ALI.q).trim();
+    var lista = ALI.items.filter(function(a) {
+      if (ALI.estado && a.estado !== ALI.estado) return false;
+      if (ALI.cat && a.categoria !== ALI.cat) return false;
+      if (q && aliSinTildes(a.nombre + ' ' + a.nota).indexOf(q) < 0) return false;
+      return true;
+    });
+    var box = hEl('aliLista');
+    if (!box) return;
+    if (!lista.length) {
+      box.innerHTML = '<div class="vacio-txt">' + (ALI.items.length ? 'No hay alimentos con ese filtro.' : 'Todavía no cargaste alimentos. Tocá "Agregar alimento".') + '</div>';
+      return;
+    }
+    var h = '';
+    lista.forEach(function(a) {
+      var th = a.thumb ? '<img src="' + esc(a.thumb) + '" alt="" loading="lazy">' : aliCatIcono(a.categoria);
+      h += '<button type="button" class="ali-item" data-row="' + a.row + '">' +
+        '<span class="ali-th" aria-hidden="true">' + th + '</span>' +
+        '<span class="ali-txt"><b>' + esc(a.nombre) + '</b>' + (a.nota ? '<small>' + esc(a.nota) + '</small>' : '') + '</span>' +
+        '<span class="ali-pill ' + a.estado + '">' + ALI_ESTADO_ICO[a.estado] + ' ' + ALI_ESTADO_TXT[a.estado] + '</span>' +
+      '</button>';
+    });
+    box.innerHTML = h;
+  }
+
+  function aliItem(row) {
+    for (var i = 0; i < ALI.items.length; i++) if (ALI.items[i].row === row) return ALI.items[i];
+    return null;
+  }
+
+  // ---- Filtros y búsqueda ----
+  (function() {
+    var fs = document.querySelectorAll('#aliFiltros .alifiltro');
+    for (var i = 0; i < fs.length; i++) {
+      fs[i].addEventListener('click', function() {
+        ALI.estado = this.getAttribute('data-estado') || '';
+        var todos = document.querySelectorAll('#aliFiltros .alifiltro');
+        for (var j = 0; j < todos.length; j++) todos[j].classList.toggle('activo', todos[j] === this);
+        pintarAlimentos();
+      });
+    }
+    if (hEl('aliBuscar')) hEl('aliBuscar').addEventListener('input', function() { ALI.q = this.value; pintarAlimentos(); });
+    if (hEl('aliCatFiltro')) hEl('aliCatFiltro').addEventListener('change', function() { ALI.cat = this.value; pintarAlimentos(); });
+    var vs = document.querySelectorAll('#aliVistas .alivista');
+    for (var k = 0; k < vs.length; k++) {
+      vs[k].addEventListener('click', function() {
+        var v = this.getAttribute('data-vista');
+        var todas = document.querySelectorAll('#aliVistas .alivista');
+        for (var j = 0; j < todas.length; j++) todas[j].classList.toggle('activo', todas[j] === this);
+        hEl('aliVistaLista').hidden = v !== 'lista';
+        hEl('aliVistaReglas').hidden = v !== 'reglas';
+      });
+    }
+    if (hEl('aliLista')) hEl('aliLista').addEventListener('click', function(ev) {
+      var b = ev.target.closest ? ev.target.closest('.ali-item') : null;
+      if (b) abrirAliModal(parseInt(b.getAttribute('data-row'), 10));
+    });
+  })();
+
+  // ---- Ficha: ver, agregar y editar ----
+  function aliPintarFoto() {
+    var src = ALI.foto === undefined ? ALI.fotoActual : (ALI.foto ? ALI.foto.foto : '');
+    var img = hEl('aliFotoImg');
+    if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+    hEl('aliFotoCambiar').hidden = !src;
+    hEl('aliFotoQuitar').hidden = !src;
+  }
+  function aliElegirEstado(est) {
+    var bs = document.querySelectorAll('#aliEstados .aliestado');
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-estado') === est;
+      bs[i].classList.toggle('activo', on);
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    ALI.estadoModal = est;
+  }
+  (function() {
+    var bs = document.querySelectorAll('#aliEstados .aliestado');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function() { aliElegirEstado(this.getAttribute('data-estado')); });
+  })();
+
+  function abrirAliModal(row) {
+    aliLlenarCategorias();
+    var a = row == null ? null : aliItem(row);
+    ALI.editRow = a ? a.row : null;
+    ALI.foto = undefined;
+    ALI.fotoActual = '';
+    hEl('aliModalTit').textContent = a ? 'Editar alimento' : 'Agregar alimento';
+    hEl('aliNombre').value = a ? a.nombre : '';
+    hEl('aliCategoria').value = a ? a.categoria : (ALI.cat || 'otros');
+    hEl('aliNota').value = a ? a.nota : '';
+    aliElegirEstado(a ? a.estado : (ALI.estado || 'probar'));
+    hEl('aliDelete').hidden = !a;
+    aliPintarFoto();
+    hEl('aliModal').classList.add('show');
+    if (a && a.thumb) {
+      // Mientras llega la foto grande se ve la miniatura.
+      ALI.fotoActual = a.thumb; aliPintarFoto();
+      google.script.run
+        .withSuccessHandler(function(r) {
+          if (ALI.editRow !== a.row || ALI.foto !== undefined) return;
+          if (r && r.ok && r.foto) { ALI.fotoActual = r.foto; aliPintarFoto(); }
+        })
+        .getAlimentoFoto({ row: a.row });
+    }
+  }
+  function cerrarAliModal() {
+    ALI.editRow = null; ALI.foto = undefined; ALI.fotoActual = '';
+    if (hEl('aliModal')) hEl('aliModal').classList.remove('show');
+  }
+  if (hEl('aliAdd')) hEl('aliAdd').addEventListener('click', function() { abrirAliModal(null); });
+  if (hEl('aliCancel')) hEl('aliCancel').addEventListener('click', cerrarAliModal);
+  if (hEl('aliModal')) hEl('aliModal').addEventListener('click', function(ev) { if (ev.target === hEl('aliModal')) cerrarAliModal(); });
+
+  // ---- Foto: se achica en el teléfono antes de subirla (foto ~800 px + miniatura ~160 px) ----
+  function aliElegirArchivo() { hEl('aliFotoFile').click(); }
+  if (hEl('aliFotoBtn')) hEl('aliFotoBtn').addEventListener('click', aliElegirArchivo);
+  if (hEl('aliFotoCambiar')) hEl('aliFotoCambiar').addEventListener('click', aliElegirArchivo);
+  if (hEl('aliFotoQuitar')) hEl('aliFotoQuitar').addEventListener('click', function() { ALI.foto = null; aliPintarFoto(); });
+  if (hEl('aliFotoFile')) hEl('aliFotoFile').addEventListener('change', function(ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { aliStatus('✗ Ese archivo no es una imagen', 'err'); return; }
+    var reader = new FileReader();
+    reader.onerror = function() { aliStatus('✗ No se pudo leer la foto', 'err'); };
+    reader.onload = function(e) {
+      resizeImage(e.target.result, 800, function(grande) {
+        resizeImage(e.target.result, 160, function(chica) {
+          if (grande.length > 650000) { aliStatus('✗ La foto es demasiado pesada', 'err'); return; }
+          ALI.foto = { foto: grande, thumb: chica };
+          aliStatus('', '');
+          aliPintarFoto();
+        });
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+
+  if (hEl('aliSave')) hEl('aliSave').addEventListener('click', function() {
+    var nombre = hEl('aliNombre').value.trim();
+    if (!nombre) { aliStatus('¿Cómo se llama el alimento?', 'err'); hEl('aliNombre').focus(); return; }
+    var p = { nombre: nombre, estado: ALI.estadoModal, categoria: hEl('aliCategoria').value, nota: hEl('aliNota').value.trim() };
+    if (ALI.foto === null) p.foto = null;
+    else if (ALI.foto) { p.foto = ALI.foto.foto; p.thumb = ALI.foto.thumb; }
+    var nuevo = ALI.editRow == null;
+    if (!nuevo) p.row = ALI.editRow;
+    aliStatus('Guardando...', 'loading');
+    var cb = google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarAliModal(); aliStatus('', ''); loadAlimentos(); }
+        else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); });
+    if (nuevo) cb.addAlimentoSafe(p); else cb.updateAlimentoSafe(p);
+  });
+  if (hEl('aliDelete')) hEl('aliDelete').addEventListener('click', function() {
+    if (ALI.editRow == null) return;
+    var a = aliItem(ALI.editRow);
+    if (!confirm('¿Borrar "' + (a ? a.nombre : 'este alimento') + '" de la lista?')) return;
+    var row = ALI.editRow;
+    aliStatus('Borrando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        cerrarAliModal();
+        if (r && r.ok) { aliStatus('', ''); loadAlimentos(); }
+        else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { cerrarAliModal(); aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .deleteAlimentoSafe({ row: row });
+  });
+
+  // ---- Reglas, datos, registro y pendientes ----
+  var ALI_VACIO = {
+    pendiente: 'Nada pendiente.', regla: 'Todavía no hay reglas.', dato: 'Sin datos.', registro: 'Todavía no anotaste lo que comiste.'
+  };
+  function pintarNotasAli() {
+    ['pendiente', 'regla', 'dato', 'registro'].forEach(function(tipo) {
+      var box = hEl('aliN-' + tipo);
+      if (!box) return;
+      var lista = ALI.notas.filter(function(n) { return n.tipo === tipo; });
+      if (tipo === 'pendiente') lista = lista.filter(function(n) { return !n.hecho; }).concat(lista.filter(function(n) { return n.hecho; }));
+      if (!lista.length) { box.innerHTML = '<div class="vacio-txt">' + ALI_VACIO[tipo] + '</div>'; return; }
+      box.innerHTML = lista.map(function(n) {
+        return '<div class="ali-nota' + (n.hecho ? ' hecho' : '') + '" data-row="' + n.row + '">' +
+          (tipo === 'pendiente' ? '<input type="checkbox" aria-label="Hecho"' + (n.hecho ? ' checked' : '') + '>' : '') +
+          '<span class="ali-ntxt">' + esc(n.texto) + '</span>' +
+          '<button type="button" class="ali-ndel" aria-label="Borrar nota">✕</button>' +
+        '</div>';
+      }).join('');
+    });
+  }
+  function aliNota(row) {
+    for (var i = 0; i < ALI.notas.length; i++) if (ALI.notas[i].row === row) return ALI.notas[i];
+    return null;
+  }
+  if (hEl('aliVistaReglas')) hEl('aliVistaReglas').addEventListener('click', function(ev) {
+    var fila = ev.target.closest ? ev.target.closest('.ali-nota') : null;
+    if (!fila) return;
+    var row = parseInt(fila.getAttribute('data-row'), 10);
+    var n = aliNota(row);
+    if (!n) return;
+    if (ev.target.classList.contains('ali-ndel')) {
+      if (!confirm('¿Borrar esta nota?')) return;
+      aliStatus('Borrando...', 'loading');
+      google.script.run
+        .withSuccessHandler(function(r) { if (r && r.ok) { aliStatus('', ''); loadAlimentos(); } else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); })
+        .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+        .deleteNotaAlimento({ row: row });
+    } else if (ev.target.type === 'checkbox') {
+      var hecho = ev.target.checked;
+      n.hecho = hecho; pintarNotasAli();
+      google.script.run
+        .withSuccessHandler(function(r) { if (!r || !r.ok) { aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); loadAlimentos(); } })
+        .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); loadAlimentos(); })
+        .updateNotaAlimento({ row: row, hecho: hecho });
+    } else if (ev.target.classList.contains('ali-ntxt')) {
+      var t = prompt('Editar nota', n.texto);
+      if (t == null || !t.trim() || t.trim() === n.texto) return;
+      aliStatus('Guardando...', 'loading');
+      google.script.run
+        .withSuccessHandler(function(r) { if (r && r.ok) { aliStatus('', ''); loadAlimentos(); } else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); })
+        .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+        .updateNotaAlimento({ row: row, texto: t.trim() });
+    }
+  });
+  if (hEl('aliNotaAdd')) hEl('aliNotaAdd').addEventListener('click', function() {
+    var texto = hEl('aliNotaTexto').value.trim();
+    if (!texto) { aliStatus('Escribí la nota', 'err'); return; }
+    aliStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { hEl('aliNotaTexto').value = ''; aliStatus('', ''); loadAlimentos(); }
+        else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .addNotaAlimento({ tipo: hEl('aliNotaTipo').value, texto: texto });
   });
 
 </script>

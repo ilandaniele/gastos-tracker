@@ -27,7 +27,8 @@ function insertar(out, tabla, cols, filas, porSentencia = 40) {
 const GRUPOS_DE_MODULO = {
   compras: ['compras'], ahorros: ['ahorros'], ingresos: ['ingresos'], tareas: ['tareas', 'config'],
   habitos: ['habitos'], pais: ['pais'], gastos: ['gastos', 'limpieza'],
-  deudas: [] // nunca estuvo en el Sheet: no hay grupo de sync
+  deudas: [], // nunca estuvo en el Sheet: no hay grupo de sync
+  alimentos: [] // idem
 };
 
 export async function huella(sql) {

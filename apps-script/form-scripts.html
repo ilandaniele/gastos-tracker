@@ -994,6 +994,7 @@
     // respetan y no se pisan.
     if (panelId === 'argPanel') loadArg();
     if (panelId === 'deudasPanel') loadDeudas();
+    if (panelId === 'aliPanel') loadAlimentos();
     if (panelId === 'ahoPanel') loadAhorros();
     if (panelId === 'tareasPanel') loadTareasPanel();
     if (panelId === 'habitPanel') {
@@ -6760,6 +6761,311 @@
       })
       .withFailureHandler(function(e) { cerrarDeudaModal(); deuStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
       .deleteDeudaSafe({ row: row });
+  });
+
+
+  // ==========================================================
+  // === COMIDA (alimentos permitidos / no permitidos) ========
+  // ==========================================================
+  // Cada alimento tiene un estado (si / cuidado / no / probar), categoría, nota y una foto opcional. La lista trae solo la
+  // miniatura; la foto grande se pide al abrir la ficha. Las reglas, datos, registro y pendientes son notas sueltas.
+  var ALI = { items: [], notas: [], estado: '', q: '', cat: '', editRow: null, foto: undefined, fotoActual: '', cargado: false };
+  var ALI_CATS = [
+    ['carnes', '🥩 Carnes'], ['pescados', '🐟 Pescados'], ['lacteos', '🧀 Lácteos'], ['harinas', '🍞 Harinas y cereales'],
+    ['platos', '🍕 Platos y comidas hechas'], ['snacks', '🍟 Snacks'], ['verduras', '🥦 Verduras y legumbres'], ['frutas', '🍎 Frutas'],
+    ['bebidas', '☕ Bebidas'], ['dulces', '🍫 Dulces'], ['condimentos', '🌶️ Condimentos'], ['suplementos', '💊 Suplementos'], ['otros', '🍽️ Otros']
+  ];
+  var ALI_ESTADO_TXT = { si: 'Sí', cuidado: 'Cuidado', no: 'No', probar: 'Probar' };
+  var ALI_ESTADO_ICO = { si: '✅', cuidado: '⚠️', no: '❌', probar: '🧪' };
+  function aliCatIcono(c) {
+    for (var i = 0; i < ALI_CATS.length; i++) if (ALI_CATS[i][0] === c) return ALI_CATS[i][1].split(' ')[0];
+    return '🍽️';
+  }
+  function aliSinTildes(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  function aliStatus(t, cls) {
+    var el = hEl('aliStatus');
+    if (!el) return;
+    el.className = cls || '';
+    el.textContent = t || '';
+    var ov = hEl('loadingOverlay');
+    if (ov) {
+      if (cls === 'loading') {
+        var x = hEl('loadingText'); if (x) x.textContent = t || 'Guardando...';
+        ov.classList.add('show');
+      } else { ov.classList.remove('show'); }
+    }
+  }
+
+  function aliLlenarCategorias() {
+    var f = hEl('aliCatFiltro'), m = hEl('aliCategoria');
+    if (f && !f.options.length) {
+      f.innerHTML = '<option value="">Todas</option>' + ALI_CATS.map(function(c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
+    }
+    if (m && !m.options.length) {
+      m.innerHTML = ALI_CATS.map(function(c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
+    }
+  }
+
+  function loadAlimentos() {
+    aliLlenarCategorias();
+    aliStatus('Cargando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        aliStatus('', '');
+        if (!r || !r.ok) { aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); return; }
+        ALI.cargado = true;
+        ALI.items = r.alimentos || [];
+        ALI.notas = r.notas || [];
+        pintarAlimentos();
+        pintarNotasAli();
+      })
+      .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .getAlimentos();
+  }
+
+  function pintarAlimentos() {
+    var cuenta = { si: 0, cuidado: 0, no: 0, probar: 0 };
+    ALI.items.forEach(function(a) { if (cuenta[a.estado] != null) cuenta[a.estado]++; });
+    var ns = document.querySelectorAll('#aliFiltros .ali-n');
+    for (var i = 0; i < ns.length; i++) ns[i].textContent = cuenta[ns[i].getAttribute('data-n')];
+    var q = aliSinTildes(ALI.q).trim();
+    var lista = ALI.items.filter(function(a) {
+      if (ALI.estado && a.estado !== ALI.estado) return false;
+      if (ALI.cat && a.categoria !== ALI.cat) return false;
+      if (q && aliSinTildes(a.nombre + ' ' + a.nota).indexOf(q) < 0) return false;
+      return true;
+    });
+    var box = hEl('aliLista');
+    if (!box) return;
+    if (!lista.length) {
+      box.innerHTML = '<div class="vacio-txt">' + (ALI.items.length ? 'No hay alimentos con ese filtro.' : 'Todavía no cargaste alimentos. Tocá "Agregar alimento".') + '</div>';
+      return;
+    }
+    var h = '';
+    lista.forEach(function(a) {
+      var th = a.thumb ? '<img src="' + esc(a.thumb) + '" alt="" loading="lazy">' : aliCatIcono(a.categoria);
+      h += '<button type="button" class="ali-item" data-row="' + a.row + '">' +
+        '<span class="ali-th" aria-hidden="true">' + th + '</span>' +
+        '<span class="ali-txt"><b>' + esc(a.nombre) + '</b>' + (a.nota ? '<small>' + esc(a.nota) + '</small>' : '') + '</span>' +
+        '<span class="ali-pill ' + a.estado + '">' + ALI_ESTADO_ICO[a.estado] + ' ' + ALI_ESTADO_TXT[a.estado] + '</span>' +
+      '</button>';
+    });
+    box.innerHTML = h;
+  }
+
+  function aliItem(row) {
+    for (var i = 0; i < ALI.items.length; i++) if (ALI.items[i].row === row) return ALI.items[i];
+    return null;
+  }
+
+  // ---- Filtros y búsqueda ----
+  (function() {
+    var fs = document.querySelectorAll('#aliFiltros .alifiltro');
+    for (var i = 0; i < fs.length; i++) {
+      fs[i].addEventListener('click', function() {
+        ALI.estado = this.getAttribute('data-estado') || '';
+        var todos = document.querySelectorAll('#aliFiltros .alifiltro');
+        for (var j = 0; j < todos.length; j++) todos[j].classList.toggle('activo', todos[j] === this);
+        pintarAlimentos();
+      });
+    }
+    if (hEl('aliBuscar')) hEl('aliBuscar').addEventListener('input', function() { ALI.q = this.value; pintarAlimentos(); });
+    if (hEl('aliCatFiltro')) hEl('aliCatFiltro').addEventListener('change', function() { ALI.cat = this.value; pintarAlimentos(); });
+    var vs = document.querySelectorAll('#aliVistas .alivista');
+    for (var k = 0; k < vs.length; k++) {
+      vs[k].addEventListener('click', function() {
+        var v = this.getAttribute('data-vista');
+        var todas = document.querySelectorAll('#aliVistas .alivista');
+        for (var j = 0; j < todas.length; j++) todas[j].classList.toggle('activo', todas[j] === this);
+        hEl('aliVistaLista').hidden = v !== 'lista';
+        hEl('aliVistaReglas').hidden = v !== 'reglas';
+      });
+    }
+    if (hEl('aliLista')) hEl('aliLista').addEventListener('click', function(ev) {
+      var b = ev.target.closest ? ev.target.closest('.ali-item') : null;
+      if (b) abrirAliModal(parseInt(b.getAttribute('data-row'), 10));
+    });
+  })();
+
+  // ---- Ficha: ver, agregar y editar ----
+  function aliPintarFoto() {
+    var src = ALI.foto === undefined ? ALI.fotoActual : (ALI.foto ? ALI.foto.foto : '');
+    var img = hEl('aliFotoImg');
+    if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+    hEl('aliFotoCambiar').hidden = !src;
+    hEl('aliFotoQuitar').hidden = !src;
+  }
+  function aliElegirEstado(est) {
+    var bs = document.querySelectorAll('#aliEstados .aliestado');
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-estado') === est;
+      bs[i].classList.toggle('activo', on);
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    ALI.estadoModal = est;
+  }
+  (function() {
+    var bs = document.querySelectorAll('#aliEstados .aliestado');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function() { aliElegirEstado(this.getAttribute('data-estado')); });
+  })();
+
+  function abrirAliModal(row) {
+    aliLlenarCategorias();
+    var a = row == null ? null : aliItem(row);
+    ALI.editRow = a ? a.row : null;
+    ALI.foto = undefined;
+    ALI.fotoActual = '';
+    hEl('aliModalTit').textContent = a ? 'Editar alimento' : 'Agregar alimento';
+    hEl('aliNombre').value = a ? a.nombre : '';
+    hEl('aliCategoria').value = a ? a.categoria : (ALI.cat || 'otros');
+    hEl('aliNota').value = a ? a.nota : '';
+    aliElegirEstado(a ? a.estado : (ALI.estado || 'probar'));
+    hEl('aliDelete').hidden = !a;
+    aliPintarFoto();
+    hEl('aliModal').classList.add('show');
+    if (a && a.thumb) {
+      // Mientras llega la foto grande se ve la miniatura.
+      ALI.fotoActual = a.thumb; aliPintarFoto();
+      google.script.run
+        .withSuccessHandler(function(r) {
+          if (ALI.editRow !== a.row || ALI.foto !== undefined) return;
+          if (r && r.ok && r.foto) { ALI.fotoActual = r.foto; aliPintarFoto(); }
+        })
+        .getAlimentoFoto({ row: a.row });
+    }
+  }
+  function cerrarAliModal() {
+    ALI.editRow = null; ALI.foto = undefined; ALI.fotoActual = '';
+    if (hEl('aliModal')) hEl('aliModal').classList.remove('show');
+  }
+  if (hEl('aliAdd')) hEl('aliAdd').addEventListener('click', function() { abrirAliModal(null); });
+  if (hEl('aliCancel')) hEl('aliCancel').addEventListener('click', cerrarAliModal);
+  if (hEl('aliModal')) hEl('aliModal').addEventListener('click', function(ev) { if (ev.target === hEl('aliModal')) cerrarAliModal(); });
+
+  // ---- Foto: se achica en el teléfono antes de subirla (foto ~800 px + miniatura ~160 px) ----
+  function aliElegirArchivo() { hEl('aliFotoFile').click(); }
+  if (hEl('aliFotoBtn')) hEl('aliFotoBtn').addEventListener('click', aliElegirArchivo);
+  if (hEl('aliFotoCambiar')) hEl('aliFotoCambiar').addEventListener('click', aliElegirArchivo);
+  if (hEl('aliFotoQuitar')) hEl('aliFotoQuitar').addEventListener('click', function() { ALI.foto = null; aliPintarFoto(); });
+  if (hEl('aliFotoFile')) hEl('aliFotoFile').addEventListener('change', function(ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { aliStatus('✗ Ese archivo no es una imagen', 'err'); return; }
+    var reader = new FileReader();
+    reader.onerror = function() { aliStatus('✗ No se pudo leer la foto', 'err'); };
+    reader.onload = function(e) {
+      resizeImage(e.target.result, 800, function(grande) {
+        resizeImage(e.target.result, 160, function(chica) {
+          if (grande.length > 650000) { aliStatus('✗ La foto es demasiado pesada', 'err'); return; }
+          ALI.foto = { foto: grande, thumb: chica };
+          aliStatus('', '');
+          aliPintarFoto();
+        });
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+
+  if (hEl('aliSave')) hEl('aliSave').addEventListener('click', function() {
+    var nombre = hEl('aliNombre').value.trim();
+    if (!nombre) { aliStatus('¿Cómo se llama el alimento?', 'err'); hEl('aliNombre').focus(); return; }
+    var p = { nombre: nombre, estado: ALI.estadoModal, categoria: hEl('aliCategoria').value, nota: hEl('aliNota').value.trim() };
+    if (ALI.foto === null) p.foto = null;
+    else if (ALI.foto) { p.foto = ALI.foto.foto; p.thumb = ALI.foto.thumb; }
+    var nuevo = ALI.editRow == null;
+    if (!nuevo) p.row = ALI.editRow;
+    aliStatus('Guardando...', 'loading');
+    var cb = google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { cerrarAliModal(); aliStatus('', ''); loadAlimentos(); }
+        else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); });
+    if (nuevo) cb.addAlimentoSafe(p); else cb.updateAlimentoSafe(p);
+  });
+  if (hEl('aliDelete')) hEl('aliDelete').addEventListener('click', function() {
+    if (ALI.editRow == null) return;
+    var a = aliItem(ALI.editRow);
+    if (!confirm('¿Borrar "' + (a ? a.nombre : 'este alimento') + '" de la lista?')) return;
+    var row = ALI.editRow;
+    aliStatus('Borrando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        cerrarAliModal();
+        if (r && r.ok) { aliStatus('', ''); loadAlimentos(); }
+        else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { cerrarAliModal(); aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .deleteAlimentoSafe({ row: row });
+  });
+
+  // ---- Reglas, datos, registro y pendientes ----
+  var ALI_VACIO = {
+    pendiente: 'Nada pendiente.', regla: 'Todavía no hay reglas.', dato: 'Sin datos.', registro: 'Todavía no anotaste lo que comiste.'
+  };
+  function pintarNotasAli() {
+    ['pendiente', 'regla', 'dato', 'registro'].forEach(function(tipo) {
+      var box = hEl('aliN-' + tipo);
+      if (!box) return;
+      var lista = ALI.notas.filter(function(n) { return n.tipo === tipo; });
+      if (tipo === 'pendiente') lista = lista.filter(function(n) { return !n.hecho; }).concat(lista.filter(function(n) { return n.hecho; }));
+      if (!lista.length) { box.innerHTML = '<div class="vacio-txt">' + ALI_VACIO[tipo] + '</div>'; return; }
+      box.innerHTML = lista.map(function(n) {
+        return '<div class="ali-nota' + (n.hecho ? ' hecho' : '') + '" data-row="' + n.row + '">' +
+          (tipo === 'pendiente' ? '<input type="checkbox" aria-label="Hecho"' + (n.hecho ? ' checked' : '') + '>' : '') +
+          '<span class="ali-ntxt">' + esc(n.texto) + '</span>' +
+          '<button type="button" class="ali-ndel" aria-label="Borrar nota">✕</button>' +
+        '</div>';
+      }).join('');
+    });
+  }
+  function aliNota(row) {
+    for (var i = 0; i < ALI.notas.length; i++) if (ALI.notas[i].row === row) return ALI.notas[i];
+    return null;
+  }
+  if (hEl('aliVistaReglas')) hEl('aliVistaReglas').addEventListener('click', function(ev) {
+    var fila = ev.target.closest ? ev.target.closest('.ali-nota') : null;
+    if (!fila) return;
+    var row = parseInt(fila.getAttribute('data-row'), 10);
+    var n = aliNota(row);
+    if (!n) return;
+    if (ev.target.classList.contains('ali-ndel')) {
+      if (!confirm('¿Borrar esta nota?')) return;
+      aliStatus('Borrando...', 'loading');
+      google.script.run
+        .withSuccessHandler(function(r) { if (r && r.ok) { aliStatus('', ''); loadAlimentos(); } else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); })
+        .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+        .deleteNotaAlimento({ row: row });
+    } else if (ev.target.type === 'checkbox') {
+      var hecho = ev.target.checked;
+      n.hecho = hecho; pintarNotasAli();
+      google.script.run
+        .withSuccessHandler(function(r) { if (!r || !r.ok) { aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); loadAlimentos(); } })
+        .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); loadAlimentos(); })
+        .updateNotaAlimento({ row: row, hecho: hecho });
+    } else if (ev.target.classList.contains('ali-ntxt')) {
+      var t = prompt('Editar nota', n.texto);
+      if (t == null || !t.trim() || t.trim() === n.texto) return;
+      aliStatus('Guardando...', 'loading');
+      google.script.run
+        .withSuccessHandler(function(r) { if (r && r.ok) { aliStatus('', ''); loadAlimentos(); } else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err'); })
+        .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+        .updateNotaAlimento({ row: row, texto: t.trim() });
+    }
+  });
+  if (hEl('aliNotaAdd')) hEl('aliNotaAdd').addEventListener('click', function() {
+    var texto = hEl('aliNotaTexto').value.trim();
+    if (!texto) { aliStatus('Escribí la nota', 'err'); return; }
+    aliStatus('Guardando...', 'loading');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.ok) { hEl('aliNotaTexto').value = ''; aliStatus('', ''); loadAlimentos(); }
+        else aliStatus('✗ ' + ((r && r.error) || 'error'), 'err');
+      })
+      .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
+      .addNotaAlimento({ tipo: hEl('aliNotaTipo').value, texto: texto });
   });
 
 </script>

@@ -274,8 +274,8 @@
   #clearHabit { margin-top: 8px; font-size: 14px; padding: 11px; }
 
   /* --- modal editar comida --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #aliModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; align-items: center; justify-content: center; padding: 18px; }
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #aliModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show { display: flex; }
   .hmodal-box { background: white; border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
   .hmodal-box h3 { margin: 0 0 4px; font-size: 17px; }
   .hmodal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -736,6 +736,7 @@
   .home-aho    { background: linear-gradient(135deg, #064e3b, #047857); }
   .home-arg    { background: linear-gradient(135deg, #1d4ed8, #60a5fa); }
   .home-deu    { background: linear-gradient(135deg, #be185d, #f472b6); }
+  .home-ali    { background: linear-gradient(135deg, #c2410c, #ea580c); }
   /* :active necesita repetir el gradiente con dos clases (mismo criterio que
      .scan-btn.save:active etc.): la regla genérica button:active del tope del
      archivo tiene más especificidad que una sola clase .home-card y taparía
@@ -747,6 +748,55 @@
   .home-aho:active    { background: linear-gradient(135deg, #053f2e, #065f46); }
   .home-arg:active    { background: linear-gradient(135deg, #1e40af, #3b82f6); }
   .home-deu:active    { background: linear-gradient(135deg, #9d174d, #ec4899); }
+  .home-ali:active    { background: linear-gradient(135deg, #9a3412, #c2410c); }
+  /* =====================================================================
+     COMIDA (alimentos permitidos / no permitidos): lista con miniatura, filtros por estado, ficha con foto.
+     Colores por estado: verde = sí, ámbar = cuidado, rojo = no, índigo = por probar.
+     ===================================================================== */
+  .ali-vistas { margin-bottom: 12px; }
+  .ali-vistas button, .ali-filtros button, .ali-estados button { margin: 0; }
+  .ali-filtros { gap: 4px; }
+  .ali-filtros button { padding: 10px 2px; font-size: 14px; min-width: 0; }
+  .ali-filtros .ali-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ali-estados { flex-wrap: wrap; }
+  .ali-estados button { flex: 1 1 45%; }
+  .ali-estados button.activo[data-estado="si"] { background: #15803d; }
+  .ali-estados button.activo[data-estado="cuidado"] { background: #b45309; }
+  .ali-estados button.activo[data-estado="no"] { background: #b91c1c; }
+  .ali-estados button.activo[data-estado="probar"] { background: #4338ca; }
+  .ali-buscar { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin: 10px 0 4px; }
+  .ali-lista { margin: 6px 0 4px; }
+  .ali-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 8px 2px; background: transparent; color: #1a1a1a;
+              border: none; border-bottom: 1px solid #f0f0f0; border-radius: 0; text-align: left; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .ali-item:last-child { border-bottom: none; }
+  .ali-item:active { background: #f5f5f5; }
+  .ali-th { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 10px; background: #f2f4f7; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
+  .ali-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ali-txt { flex: 1; min-width: 0; }
+  .ali-txt b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ali-txt small { display: block; font-size: 12px; font-weight: 400; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ali-pill { flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .ali-pill.si { background: #dcfce7; color: #15803d; }
+  .ali-pill.cuidado { background: #fef3c7; color: #92400e; }
+  .ali-pill.no { background: #fee2e2; color: #991b1b; }
+  .ali-pill.probar { background: #e0e7ff; color: #3730a3; }
+  .ali-foto { position: relative; margin: 10px 0 6px; border-radius: 12px; overflow: hidden; background: #f2f4f7; }
+  .ali-foto img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+  .ali-foto-btn { display: block; width: 100%; margin: 0; padding: 26px 10px; background: #f2f4f7; color: #475467; border: 1px dashed #cbd2d9; border-radius: 12px; font-size: 15px; font-weight: 600; }
+  .ali-foto-btn:active { background: #e4e7ec; }
+  .ali-foto img:not([hidden]) + .ali-foto-btn { display: none; }
+  .ali-foto-acc { display: flex; gap: 8px; }
+  .ali-foto-acc button { flex: 1; margin: 0; padding: 10px 4px; font-size: 13px; }
+  .ali-foto-acc button[hidden] { display: none; }
+  textarea { width: 100%; padding: 12px 14px; border: 1px solid #e5e5e5; border-radius: 8px; font-size: 16px; font-family: inherit; background: white; resize: vertical; box-sizing: border-box; }
+  textarea:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.14); }
+  .ali-notas .ali-nota { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; line-height: 1.4; }
+  .ali-notas .ali-nota:last-child { border-bottom: none; }
+  .ali-nota .ali-ntxt { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: anywhere; }
+  .ali-nota.hecho .ali-ntxt { color: #98a2b3; text-decoration: line-through; }
+  .ali-nota input[type=checkbox] { flex: 0 0 22px; width: 22px; height: 22px; min-height: 22px; margin: 1px 0 0; padding: 0; accent-color: #0f766e; -webkit-appearance: checkbox; appearance: auto; }
+  .ali-nota .ali-ndel { flex: 0 0 auto; width: 36px; height: 36px; margin: -6px -6px -6px 0; padding: 0; background: transparent; color: #98a2b3; border: none; font-size: 16px; }
+  .ali-nota .ali-ndel:active { color: #b91c1c; }
   /* Sin el módulo Argentina quedan 5 tarjetas: la última ocupa el ancho entero. */
   .home-grid > .home-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* Barra de cuenta (Ajustes / Salir), discreta al pie de la home. */
@@ -1084,11 +1134,11 @@
   /* --- Modales: entran desde scale .95 + opacity y salen igual de rápido.
      Se quedan en display:flex y se ocultan con visibility para poder animar
      la salida solo con CSS (sin JS). --- */
-  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
+  #mealModal, #waterModal, #ejerModal, #ahoModal, #argModal, #deudaModal, #aliModal, #tarModal, #tarAddModal, #subcatModal, #catModal, #expModal, #ingModal, #colMenuModal {
     display: flex; visibility: hidden; opacity: 0; pointer-events: none;
     transition: opacity 0.16s var(--ease), visibility 0s linear 0.16s;
   }
-  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
+  #mealModal.show, #waterModal.show, #ejerModal.show, #ahoModal.show, #argModal.show, #deudaModal.show, #aliModal.show, #tarModal.show, #tarAddModal.show, #subcatModal.show, #catModal.show, #expModal.show, #ingModal.show, #colMenuModal.show {
     visibility: visible; opacity: 1; pointer-events: auto;
     transition: opacity 0.2s var(--ease), visibility 0s;
   }

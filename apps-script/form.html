@@ -14,6 +14,7 @@
     <button type="button" class="tab" data-panel="ahoPanel">💰 Ahorros</button>
     <button type="button" class="tab" data-panel="argPanel">🇦🇷 Arg</button>
     <button type="button" class="tab" data-panel="deudasPanel">🤝 Deudas</button>
+    <button type="button" class="tab" data-panel="aliPanel">🥗 Comida</button>
   </div>
   <div class="tabs-fade" id="tabsFade" aria-hidden="true">›</div>
 </div>
@@ -59,6 +60,11 @@
       <span class="home-card-icon">🤝</span>
       <span class="home-card-title">Deudas</span>
       <span class="home-card-sub">Quién le debe a quién</span>
+    </button>
+    <button type="button" class="home-card home-ali" data-panel="aliPanel">
+      <span class="home-card-icon">🥗</span>
+      <span class="home-card-title">Comida</span>
+      <span class="home-card-sub">Qué me cae bien y qué no</span>
     </button>
   </div>
   <!-- Cuenta (solo en el Worker: form-scripts.html la muestra si hay TENANT_CFG) -->
@@ -1104,6 +1110,101 @@
       <button type="button" id="dmDelete" class="hdanger">Borrar</button>
       <button type="button" id="dmCancel" class="hsecondary">Cancelar</button>
       <button type="button" id="dmSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALIMENTOS: qué me cae bien y qué no -->
+<div id="aliPanel" class="panel">
+  <h1>Comida</h1>
+
+  <div class="argtipos ali-vistas" id="aliVistas">
+    <button type="button" class="alivista activo" data-vista="lista">Alimentos</button>
+    <button type="button" class="alivista" data-vista="reglas">Reglas y pendientes</button>
+  </div>
+
+  <div id="aliVistaLista">
+    <div class="hcard">
+      <div class="argtipos ali-filtros" id="aliFiltros" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="alifiltro activo" data-estado="">Todos</button>
+        <button type="button" class="alifiltro" data-estado="si">✅ <span class="ali-n" data-n="si"></span></button>
+        <button type="button" class="alifiltro" data-estado="cuidado">⚠️ <span class="ali-n" data-n="cuidado"></span></button>
+        <button type="button" class="alifiltro" data-estado="no">❌ <span class="ali-n" data-n="no"></span></button>
+        <button type="button" class="alifiltro" data-estado="probar">🧪 <span class="ali-n" data-n="probar"></span></button>
+      </div>
+      <div class="ali-buscar">
+        <input type="search" id="aliBuscar" placeholder="Buscar alimento" autocomplete="off" aria-label="Buscar alimento">
+        <select id="aliCatFiltro" aria-label="Categoría"></select>
+      </div>
+      <div id="aliLista" class="ali-lista"></div>
+      <button type="button" id="aliAdd">+ Agregar alimento</button>
+    </div>
+  </div>
+
+  <div id="aliVistaReglas" hidden>
+    <div class="hcard">
+      <div class="hcard-title">⏳ Pendientes</div>
+      <div id="aliN-pendiente" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">📌 Reglas</div>
+      <div id="aliN-regla" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">📊 Datos</div>
+      <div id="aliN-dato" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">📝 Lo que comí y cómo cayó</div>
+      <div id="aliN-registro" class="ali-notas"></div>
+    </div>
+    <div class="hcard">
+      <div class="hcard-title">➕ Agregar nota</div>
+      <label class="hlabel" for="aliNotaTipo">Dónde va</label>
+      <select id="aliNotaTipo">
+        <option value="pendiente">Pendiente</option>
+        <option value="regla">Regla</option>
+        <option value="dato">Dato</option>
+        <option value="registro">Lo que comí</option>
+      </select>
+      <label class="hlabel" for="aliNotaTexto">Texto</label>
+      <input type="text" id="aliNotaTexto" autocomplete="off" maxlength="600">
+      <button type="button" id="aliNotaAdd">Agregar</button>
+    </div>
+  </div>
+  <div id="aliStatus" data-st role="status" aria-live="polite"></div>
+</div>
+
+<!-- MODAL FICHA DE ALIMENTO -->
+<div id="aliModal">
+  <div class="hmodal-box" role="dialog" aria-modal="true" aria-labelledby="aliModalTit">
+    <h3 id="aliModalTit">Alimento</h3>
+    <div class="ali-foto" id="aliFotoBox">
+      <img id="aliFotoImg" alt="" hidden>
+      <button type="button" id="aliFotoBtn" class="ali-foto-btn">📷 Agregar foto</button>
+    </div>
+    <div class="ali-foto-acc">
+      <button type="button" id="aliFotoCambiar" class="hsecondary" hidden>Cambiar foto</button>
+      <button type="button" id="aliFotoQuitar" class="hsecondary" hidden>Quitar foto</button>
+    </div>
+    <input type="file" id="aliFotoFile" accept="image/*" hidden>
+    <label class="hlabel" for="aliNombre">Nombre</label>
+    <input type="text" id="aliNombre" autocomplete="off" maxlength="80">
+    <div class="hlabel" id="aliEstadoLbl">Estado</div>
+    <div class="argtipos ali-estados" id="aliEstados" role="group" aria-labelledby="aliEstadoLbl">
+      <button type="button" class="aliestado" data-estado="si">✅ Sí</button>
+      <button type="button" class="aliestado" data-estado="cuidado">⚠️ Cuidado</button>
+      <button type="button" class="aliestado" data-estado="no">❌ No</button>
+      <button type="button" class="aliestado" data-estado="probar">🧪 Probar</button>
+    </div>
+    <label class="hlabel" for="aliCategoria">Categoría</label>
+    <select id="aliCategoria"></select>
+    <label class="hlabel" for="aliNota">Nota (cómo me cae, cantidad, marca...)</label>
+    <textarea id="aliNota" rows="4" maxlength="600"></textarea>
+    <div class="hmodal-actions">
+      <button type="button" id="aliDelete" class="hdanger">Borrar</button>
+      <button type="button" id="aliCancel" class="hsecondary">Cancelar</button>
+      <button type="button" id="aliSave">Guardar</button>
     </div>
   </div>
 </div>
