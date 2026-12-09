@@ -22,8 +22,8 @@ export const MODULO = 'gastos';
 // ---- Constantes (Code.gs) -------------------------------------------------------------------
 const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Plantilla de gastos fijos: es de 'ilan' (las cuentas nuevas no tienen plantilla).
-const FIXED_LABELS = ['Alquiler', 'Gastos comunes', 'Tributos domiciliarios', 'Antel Internet', 'Luz', 'Itau paquete', 'Itaú paquete', 'Sandra Psicologa',
-  'Antel móvil', 'Viandas', 'Ble', 'BlueCross', 'Gimnasio', 'Santi Gimnasio', 'Itaú Crédito', 'Oca'];
+const FIXED_LABELS = ['Alquiler', 'Gastos comunes', 'Tributos domiciliarios', 'Antel Internet', 'Luz', 'Itaú Paquete', 'Psicóloga',
+  'Antel móvil', 'TuViandita', 'BlueCross', 'PaseLibre', 'Santi Gimnasio', 'Itaú Crédito', 'Oca'];
 const plantillaFijos = (T) => (T === ILAN ? FIXED_LABELS : []);
 const COTIZ_FALLBACK = 40.25; // solo UYU
 const COTIZ_TTL_MS = 10 * 60 * 1000;

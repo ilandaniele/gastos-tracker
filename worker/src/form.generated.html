@@ -1707,12 +1707,11 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       <button type="button" data-key="fijo_antel_int">📶Net</button>
       <button type="button" data-key="fijo_antel_mov">📱Móvil</button>
       <button type="button" data-key="fijo_luz">💡Luz</button>
-      <button type="button" data-key="fijo_itau">🏦Itau pq</button>
-      <button type="button" data-key="fijo_sandra">🧠Sandra</button>
-      <button type="button" data-key="fijo_viandas">🍱Vianda</button>
-      <button type="button" data-key="fijo_ble">📞Ble</button>
-      <button type="button" data-key="fijo_bluecross">⚕️Blue</button>
-      <button type="button" data-key="fijo_gimnasio">🏋️Gym</button>
+      <button type="button" data-key="fijo_itau">🏦Itaú Paquete</button>
+      <button type="button" data-key="fijo_sandra">🧠Psicóloga</button>
+      <button type="button" data-key="fijo_viandas">🍱TuViandita</button>
+      <button type="button" data-key="fijo_bluecross">🏥BlueCross</button>
+      <button type="button" data-key="fijo_gimnasio">🏋️PaseLibre</button>
       <button type="button" data-key="fijo_santi_gym">🏋️Santi</button>
       <button type="button" data-key="fijo_itau_cred">💳Itaú cr</button>
       <button type="button" data-key="fijo_oca">💳Oca</button>
@@ -3573,12 +3572,11 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     fijo_antel_int:  { kind: 'fijo', item: 'Antel Internet',   currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
     fijo_antel_mov:  { kind: 'fijo', item: 'Antel móvil',      currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
     fijo_luz:        { kind: 'fijo', item: 'Luz',              currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
-    fijo_itau:       { kind: 'fijo', item: 'Itau paquete',     currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
-    fijo_sandra:     { kind: 'fijo', item: 'Sandra Psicologa', currency: 'UYU', card: 'Débito UYU', category: 'Salud' },
-    fijo_viandas:    { kind: 'fijo', item: 'Viandas',          currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
-    fijo_ble:        { kind: 'fijo', item: 'Ble',              currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
+    fijo_itau:       { kind: 'fijo', item: 'Itaú Paquete',     currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
+    fijo_sandra:     { kind: 'fijo', item: 'Psicóloga',        currency: 'UYU', card: 'Débito UYU', category: 'Salud' },
+    fijo_viandas:    { kind: 'fijo', item: 'TuViandita',       currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
     fijo_bluecross:  { kind: 'fijo', item: 'BlueCross',        currency: 'UYU', card: 'Débito UYU', category: 'Salud' },
-    fijo_gimnasio:   { kind: 'fijo', item: 'Gimnasio',         currency: 'UYU', card: 'Débito UYU', category: 'Gimnasio' },
+    fijo_gimnasio:   { kind: 'fijo', item: 'PaseLibre',        currency: 'UYU', card: 'Débito UYU', category: 'Gimnasio' },
     fijo_santi_gym:  { kind: 'fijo', item: 'Santi Gimnasio',   amount: 1300, currency: 'UYU', card: 'Débito UYU', category: 'Gimnasio' },
     fijo_itau_cred:  { kind: 'fijo', item: 'Itaú Crédito',     currency: 'UYU', card: 'Débito UYU', category: 'Servicios' },
     fijo_oca:        { kind: 'fijo', item: 'Oca',              currency: 'UYU', card: 'Débito UYU', category: 'Servicios' }
@@ -6760,14 +6758,14 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     [/\b(itau )?(paquete|banco)\b/, '🏦'],
     [/\b(oca|credito|tarjeta)\b/, '💳'],
     [/\b(psicolog\w*|terapia|coaching)\b/, '🧠'],
-    [/\bviandas?\b/, '🍱'],
+    [/\b(viandas?|tuviandita)\b/, '🍱'],
     [/\bble\b/, '📞'],
     [/\b(dentista|odontolog\w*|ortodoncia)\b/, '🦷'],
     [/\b(analisis|laboratorio)\b/, '🧪'],
-    [/\b(blue ?cross|mutualista|emergencia|seguro medico)\b/, '⚕️'],
+    [/\b(blue ?cross|mutualista|emergencia|seguro medico)\b/, '🏥'],
     [/\b(medic[oa]|doctora?|consulta|hospital|clinica)\b/, '🩺'],
     [/\b(farma\w*|medicament\w*|remedio|pastillas?)\b/, '💊'],
-    [/\b(gimnasio|gym|crossfit|pilates|yoga|escalada)\b/, '🏋️'],
+    [/\b(gimnasio|gym|pase ?libre|crossfit|pilates|yoga|escalada)\b/, '🏋️'],
     [/\b(futbol|padel|tenis|basquet|natacion)\b/, '⚽'],
     [/\b(veterinari\w*|mascotas?|perros?|gatos?|balanceado)\b/, '🐾'],
     [/\b(vuelos?|pasajes?|aeropuerto|aerolinea|equipaje|valija)\b/, '✈️'],
