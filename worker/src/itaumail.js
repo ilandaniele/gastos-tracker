@@ -53,6 +53,36 @@ export function fechaLocal(fecha, tz) {
 
 const ultimos4 = (s) => { const m = /(?:terminada en|nro\.?|cuenta)\s*\**\s*(\d{4})\b/i.exec(s); return m ? m[1] : null; };
 
+// Número en formato uruguayo: "1.234,56" -> 1234.56, "52,00" -> 52. Un solo punto con 2 decimales ("52.00") también vale.
+export function numeroUY(s) {
+  const t = String(s == null ? '' : s).replace(/\s/g, '');
+  if (!t) return null;
+  let n;
+  if (t.includes(',')) n = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) n = t.replace(/\./g, '');
+  else n = t;
+  if (!/^\d+(\.\d+)?$/.test(n)) return null;
+  const v = Number(n);
+  return Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
+}
+
+// Aviso de compra de OCA (tarjeta de crédito OCA). SIN VERIFICAR CONTRA UN MAIL REAL: se activó el aviso en el panel de OCA y
+// todavía no llegó ninguno. Solo acepta un monto y un comercio con etiqueta explícita ("Importe/Monto", "Comercio/Establecimiento");
+// si no los encuentra devuelve sin_parsear en vez de adivinar. Ajustar con el primer mail real.
+export function leerMailOca({ asunto, texto, fecha, tz }) {
+  const t = aTexto(texto);
+  const base = { asunto: String(asunto || '').slice(0, 120), fecha: fechaLocal(fecha, tz), banco: 'OCA' };
+  const nada = { ...base, tipo: 'sin_parsear' };
+  const m = /(?:importe|monto)\s*(?:de la compra)?:?\s*(u\$s|us\$|usd|uyu|\$)?\s*([\d][\d.,]*)\s*(u\$s|us\$|usd|uyu|pesos|d[oó]lares|\$)?/i.exec(t);
+  const monto = m ? numeroUY(m[2]) : null;
+  if (monto == null) return nada;
+  const sig = sinTildes(String((m[1] || m[3] || '')).toLowerCase());
+  const mon = /^(u\$s|us\$|usd|dolares)$/.test(sig) ? 'USD' : 'UYU';
+  const c = /(?:comercio|establecimiento):?\s*(.+?)(?:\s+(?:importe|monto|fecha|hora|tarjeta|si no)\b|$)/i.exec(t);
+  if (!c) return nada;
+  return { ...base, tipo: 'credito', comercio: limpiarComercio(c[1]), monto, moneda: mon, ultimos4: ultimos4(t), descartable: monto === 0 };
+}
+
 export function leerMailItau({ asunto, texto, fecha, tz }) {
   const subj = sinTildes(String(asunto || '')).toLowerCase();
   const t = aTexto(texto);

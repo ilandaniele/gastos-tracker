@@ -1,17 +1,19 @@
-// Entrada de mails de Itaú por Resend (inbound). Flujo: Itaú -> filtro de Gmail que reenvía a la dirección secreta de Resend
+// Entrada de mails de Itaú y OCA por Resend (inbound). Flujo: banco -> filtro de Gmail que reenvía a la dirección secreta de Resend
 // (<algo>@<id>.resend.app) -> webhook `email.received` de Resend -> POST /api/mail/resend en este Worker.
 //
 // El webhook trae solo metadatos (de, para, asunto, message_id): el cuerpo se pide a la API de Resend con RESEND_API_KEY.
 // Seguridad, en este orden: (1) firma Svix con RESEND_WEBHOOK_SECRET (5 min de tolerancia) antes de leer nada;
-// (2) el destinatario tiene que ser MAIL_DESTINO (la dirección secreta) y el remitente comunicaciones@itau.com.uy.
+// (2) el destinatario tiene que ser MAIL_DESTINO (la dirección secreta) y el remitente comunicaciones@itau.com.uy o un dominio de OCA.
 // El remitente se puede falsificar: lo que de verdad protege es que la dirección destino es secreta y que la firma es de Resend.
 // El resultado nunca toca `expenses`: crea una fila en gastos_pendientes y avisa por push (ver rpc/pendientes.js).
-import { leerMailItau, fechaLocal } from './itaumail.js';
+import { leerMailItau, leerMailOca, fechaLocal } from './itaumail.js';
 import { cargarCfg } from './tenantcfg.js';
 import { avisarCuenta } from './push.js';
 
 const TENANT = 'ilan';
 const REMITENTE = 'comunicaciones@itau.com.uy';
+// OCA manda los avisos de compra desde su dominio; se acepta cualquier dirección de oca.com.uy / oca.uy (o un subdominio).
+const DOMINIOS_OCA = ['oca.com.uy', 'oca.uy'];
 const TOLERANCIA_S = 300;
 export const MAX_CUERPO = 65536;
 const enc = new TextEncoder();
@@ -44,7 +46,17 @@ const minus = (s) => String(s || '').trim().toLowerCase();
 const direccion = (s) => { const m = /<([^>]+)>/.exec(String(s || '')); return minus(m ? m[1] : s); };
 
 // Los medios salen del tipo y la moneda del aviso, y solo si la cuenta tiene un medio con ese nombre.
-function medioDe(tipo, moneda, medios) {
+// Quién manda: 'itau' (la dirección exacta, o MAIL_REMITENTE si está) | 'oca' (dominio de OCA) | null.
+function bancoDe(env, de) {
+  const dir = direccion(de);
+  if (dir === (minus(env.MAIL_REMITENTE) || REMITENTE)) return 'itau';
+  const dom = dir.split('@')[1] || '';
+  if (DOMINIOS_OCA.some((d) => dom === d || dom.endsWith('.' + d))) return 'oca';
+  return null;
+}
+
+function medioDe(tipo, moneda, medios, banco) {
+  if (banco === 'oca') return Array.isArray(medios) && medios.includes('Crédito OCA') ? 'Crédito OCA' : null;
   const por = { debito: { UYU: 'Débito UYU', USD: 'Débito USD' }, credito: { UYU: 'Crédito Itaú UYU', USD: 'Crédito Itaú USD' },
     transferencia: { UYU: 'Débito UYU', USD: 'Débito USD' }, pago_tarjeta: { UYU: 'Débito UYU' } };
   const nombre = por[tipo] && por[tipo][moneda || 'UYU'];
@@ -58,9 +70,10 @@ export const plata = (n, mon) => {
 };
 
 export function textoAviso(p) {
-  if (p.tipo === 'pago_tarjeta') return { titulo: '🏦 Itaú: pago de tarjeta', cuerpo: plata(p.pesos, 'UYU') + ' + ' + plata(p.dolares, 'USD') + ' · tocá para completar' };
+  const banco = p.banco || 'Itaú';
+  if (p.tipo === 'pago_tarjeta') return { titulo: '🏦 ' + banco + ': pago de tarjeta', cuerpo: plata(p.pesos, 'UYU') + ' + ' + plata(p.dolares, 'USD') + ' · tocá para completar' };
   const que = p.tipo === 'transferencia' ? 'Transferencia ' : '';
-  return { titulo: '🏦 Itaú: ' + plata(p.monto, p.moneda), cuerpo: que + (p.comercio || 'Consumo') + ' · tocá para completar' };
+  return { titulo: '🏦 ' + banco + ': ' + plata(p.monto, p.moneda), cuerpo: que + (p.comercio || 'Consumo') + ' · tocá para completar' };
 }
 
 async function pedirCuerpo(env, emailId) {
@@ -82,7 +95,8 @@ export async function recibirMail(env, req, texto) {
 
   const para = (Array.isArray(d.to) ? d.to : []).concat(Array.isArray(d.received_for) ? d.received_for : []).map(direccion);
   if (!para.includes(minus(env.MAIL_DESTINO))) return { status: 200, body: { ok: true, ignorado: 'destino' } };
-  if (direccion(d.from) !== (minus(env.MAIL_REMITENTE) || REMITENTE)) return { status: 200, body: { ok: true, ignorado: 'remitente' } };
+  const banco = bancoDe(env, d.from);
+  if (!banco) return { status: 200, body: { ok: true, ignorado: 'remitente' } };
   if (!env.RESEND_API_KEY) return { status: 500, body: { ok: false, error: 'Falta RESEND_API_KEY' } };
 
   const mensaje = String(d.message_id || d.email_id).slice(0, 300);
@@ -94,9 +108,10 @@ export async function recibirMail(env, req, texto) {
   catch (e) { console.error('mail itau: no se pudo leer el cuerpo:', String(e && e.message || e)); return { status: 502, body: { ok: false, error: 'No se pudo leer el mail' } }; }
 
   const cfg = await cargarCfg(env, TENANT);
-  const p = leerMailItau({ asunto: d.subject || mail.subject, texto: mail.text || mail.html || '', fecha: (mail.headers && mail.headers.date) || mail.created_at || d.created_at || ev.created_at, tz: cfg.tz });
+  const leer = banco === 'oca' ? leerMailOca : leerMailItau;
+  const p = leer({ asunto: d.subject || mail.subject, texto: mail.text || mail.html || '', fecha: (mail.headers && mail.headers.date) || mail.created_at || d.created_at || ev.created_at, tz: cfg.tz });
   const estado = p.tipo === 'sin_parsear' ? 'sin_parsear' : (p.descartable ? 'descartado' : 'pendiente');
-  const medio = p.tipo === 'sin_parsear' ? null : medioDe(p.tipo, p.moneda, cfg.medios);
+  const medio = p.tipo === 'sin_parsear' ? null : medioDe(p.tipo, p.moneda, cfg.medios, banco);
   const fecha = p.fecha || fechaLocal(Date.now(), cfg.tz);
 
   const r = await env.DB.prepare(`INSERT OR IGNORE INTO gastos_pendientes
@@ -109,7 +124,7 @@ export async function recibirMail(env, req, texto) {
   let avisado = 0;
   if (estado === 'pendiente') {
     const id = r.meta.last_row_id;
-    try { avisado = await avisarCuenta(env, TENANT, { ...textoAviso(p), url: '/app?pendiente=' + id, tag: 'itau' }); }
+    try { avisado = await avisarCuenta(env, TENANT, { ...textoAviso(p), url: '/app?pendiente=' + id, tag: banco }); }
     catch (e) { console.error('mail itau: push falló:', String(e && e.message || e)); }
   }
   return { status: 200, body: { ok: true, estado, tipo: p.tipo, avisado } };

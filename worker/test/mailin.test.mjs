@@ -85,6 +85,16 @@ try {
     const j = await (await enviar(evento({ ...DEBITO, from: 'spam@malo.com' }))).json();
     assert.equal(j.ignorado, 'remitente');
   });
+  await t('aviso de OCA (dominio oca.com.uy): pendiente con medio Crédito OCA', async () => {
+    const j = await (await enviar(evento({ asunto: 'Aviso de compra', texto: 'Comercio: STM Importe: $ 52,00', from: 'OCA <avisos@oca.com.uy>' }))).json();
+    assert.equal(j.estado, 'pendiente', JSON.stringify(j));
+    const p = (await rpc('pendientesListar')).pendientes[0];
+    assert.deepEqual([p.tipo, p.comercio, p.monto, p.moneda, p.medio], ['credito', 'STM', 52, 'UYU', 'Crédito OCA']);
+  });
+  await t('un dominio que solo termina parecido a OCA se ignora', async () => {
+    const j = await (await enviar(evento({ asunto: 'Aviso de compra', texto: 'Comercio: STM Importe: $ 52,00', from: 'x@falsooca.com.uy' }))).json();
+    assert.equal(j.ignorado, 'remitente');
+  });
   await t('otro destinatario se ignora', async () => {
     const j = await (await enviar(evento({ ...DEBITO, to: ['otro@zz.resend.app'] }))).json();
     assert.equal(j.ignorado, 'destino');

@@ -1,7 +1,7 @@
 // Lector de mails de Itaú (src/itaumail.js): función pura, no necesita servidor. Uso: node test/itaumail.test.mjs
 // Los mails de ejemplo son los formatos reales, con los datos personales cambiados.
 import assert from 'node:assert/strict';
-import { leerMailItau, limpiarComercio, numero, aTexto } from '../src/itaumail.js';
+import { leerMailItau, leerMailOca, limpiarComercio, numero, numeroUY, aTexto } from '../src/itaumail.js';
 
 let fallas = 0;
 const t = (nombre, fn) => { try { fn(); console.log('ok  ', nombre); } catch (e) { fallas++; console.log('FAIL', nombre, '\n    ', e.message); } };
@@ -70,6 +70,28 @@ t('mail desconocido: sin_parsear, conserva el asunto', () => {
 t('consumo con cuerpo roto: sin_parsear y no tira', () => {
   const r = leerMailItau({ asunto: 'Aviso de consumo aprobado con tarjeta de débito', texto: 'Realizado en ALGO sin monto', fecha: FECHA });
   assert.equal(r.tipo, 'sin_parsear');
+});
+
+t('numeroUY: coma decimal, punto de miles', () => {
+  assert.equal(numeroUY('52,00'), 52); assert.equal(numeroUY('1.234,56'), 1234.56); assert.equal(numeroUY('52.00'), 52);
+  assert.equal(numeroUY('1.234'), 1234); assert.equal(numeroUY('abc'), null); assert.equal(numeroUY(''), null);
+});
+
+// El formato del aviso de OCA es SUPUESTO (todavía no llegó ninguno): solo se prueba que lea lo etiquetado y que no invente nada.
+t('OCA: importe y comercio etiquetados', () => {
+  const r = leerMailOca({ asunto: 'Aviso de compra', fecha: FECHA, tz: 'America/Montevideo', texto: 'Compra con tu tarjeta terminada en 2550. Comercio: STM Importe: $ 52,00 Fecha: 14/07/2026' });
+  assert.deepEqual([r.tipo, r.banco, r.comercio, r.monto, r.moneda, r.ultimos4, r.fecha], ['credito', 'OCA', 'STM', 52, 'UYU', '2550', '2026-07-14']);
+});
+
+t('OCA: dólares por la sigla', () => {
+  const r = leerMailOca({ asunto: 'Aviso de compra', fecha: FECHA, texto: 'Establecimiento: AUDIBLE Monto: US$ 14,95' });
+  assert.deepEqual([r.tipo, r.comercio, r.monto, r.moneda], ['credito', 'AUDIBLE', 14.95, 'USD']);
+});
+
+t('OCA: sin monto o sin comercio no se inventa nada', () => {
+  assert.equal(leerMailOca({ asunto: 'Promo', texto: 'Hola, mirá nuestras ofertas' }).tipo, 'sin_parsear');
+  assert.equal(leerMailOca({ asunto: 'x', texto: 'Importe: $ 52,00' }).tipo, 'sin_parsear');
+  assert.equal(leerMailOca({}).tipo, 'sin_parsear');
 });
 
 t('entradas vacías no tiran', () => {
