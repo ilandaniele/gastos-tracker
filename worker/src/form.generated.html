@@ -404,7 +404,10 @@
   .pago-fila { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
   button.pago-quitar { width: 44px; margin: 0; padding: 0; height: 44px; background: #fee4e2; color: #b42318; font-size: 16px; }
   button.pago-quitar:active { background: #fecdca; }
-  button.btn-clear { margin-top: 8px; background: #f1f5f4; color: #3f4a47; border: 1px solid #d5dedc; font-weight: 600; }
+  .form-acciones { display: flex; gap: 10px; margin-top: 20px; }
+  .form-acciones button { margin-top: 0; width: auto; }
+  .form-acciones #submitBtn { flex: 2; }
+  button.btn-clear { flex: 1; background: #f1f5f4; color: #3f4a47; border: 1px solid #d5dedc; font-weight: 600; }
   button.btn-clear:active { background: #e3eae8; }
   .deuda-ctl { margin: 4px 0 2px; }
   .deuda-ctl .deuda-campos[hidden] { display: none; }
@@ -1802,8 +1805,10 @@ button.pend-x { background: #242424; color: #ababab; }
     </div>
     <label for="fNotes">Notas (opcional)</label>
     <input id="fNotes" name="notes" placeholder="">
-    <button type="submit" id="submitBtn">Guardar gasto</button>
-    <button type="button" id="fClear" class="btn-clear">Limpiar formulario</button>
+    <div class="form-acciones">
+      <button type="button" id="fClear" class="btn-clear">Limpiar</button>
+      <button type="submit" id="submitBtn">Guardar gasto</button>
+    </div>
     <div id="status" data-st role="status" aria-live="polite"></div>
   </form>
 </div>
