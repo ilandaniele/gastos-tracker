@@ -399,6 +399,8 @@
   .pago-fila { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
   button.pago-quitar { width: 44px; margin: 0; padding: 0; height: 44px; background: #fee4e2; color: #b42318; font-size: 16px; }
   button.pago-quitar:active { background: #fecdca; }
+  button.btn-clear { margin-top: 8px; background: #f1f5f4; color: #3f4a47; border: 1px solid #d5dedc; font-weight: 600; }
+  button.btn-clear:active { background: #e3eae8; }
   .deuda-ctl { margin: 4px 0 2px; }
   .deuda-ctl .deuda-campos[hidden] { display: none; }
   .argcalc { font-size: 13px; color: #0369a1; text-align: center; margin-top: 8px; min-height: 16px; font-weight: 600; }
@@ -1229,4 +1231,15 @@
     .catdd .icp-auto { width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: 15px; background: #fff; color: #0f766e; border: 1px solid #0f766e; }
     .catdd .icp-auto:active { background: #f0fdfa; }
     .catdd .icp-op:focus-visible, .catdd .icp-auto:focus-visible, .icp-otro input:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+
+  /* Gastos de Itaú pendientes */
+  .pend-ayuda { margin: 0 0 10px; font-size: 13px; color: #666; }
+  .pend-fila { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+  button.pend-abrir { flex: 1; width: auto; margin: 0; padding: 10px 12px; text-align: left; background: #e6f4f1; color: #0f766e; font-size: 15px; line-height: 1.3; }
+  button.pend-abrir:active { background: #cfe9e4; }
+  button.pend-abrir.activo { outline: 2px solid #0f766e; }
+  .pend-sub { display: block; font-size: 12px; font-weight: 400; color: #555; margin-top: 2px; }
+  button.pend-x { flex: 0 0 auto; width: 44px; margin: 0; padding: 0; background: #f3f3f3; color: #666; font-size: 16px; }
+  .home-badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px; background: #d93025; color: #fff; font-size: 12px; line-height: 18px; text-align: center; vertical-align: middle; }
+  .home-badge[hidden] { display: none; }
 </style>

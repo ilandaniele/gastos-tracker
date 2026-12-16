@@ -1,5 +1,6 @@
 // Worker nuevo: visor de gastos sobre D1 (y base de la app que reemplazará a Apps Script).
 // Hoy es de SOLO LECTURA: los datos entran por scripts/import.mjs desde el Sheet.
+import { recibirMail } from './mailin.js';
 import UI from './ui.html';
 import { buildDelta } from './sync.js';
 import { renderForm, CSP_FORM } from './form.js';
@@ -546,6 +547,14 @@ export default {
         return json(await tickPush(env, ahora));
       }
       catch (e) { console.error('tick push falló:', String(e && e.message || e)); return json({ ok: false, error: 'Falló el tick' }, 500); }
+    }
+
+    // Mails de Itaú reenviados a Resend (mailin.js). Sin sesión: se autentica con la firma Svix de Resend, verificada antes de leer
+    // nada. Sin RESEND_WEBHOOK_SECRET y MAIL_DESTINO configurados la ruta no existe. En el dominio workers.dev Resend la alcanza sin Bypass de Access (verificado con envíos reales); si se mueve a un dominio propio protegido por Access, hace falta uno.
+    if (url.pathname === '/api/mail/resend') {
+      if (req.method !== 'POST') return json({ ok: false, error: 'Usar POST' }, 405);
+      const r = await recibirMail(env, req, await req.text());
+      return json(r.body, r.status);
     }
 
     // Webhooks de los proveedores de pago (pagos.js). Sin sesión: se autentican con la firma HMAC del proveedor,

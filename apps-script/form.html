@@ -28,7 +28,7 @@
   <div class="home-grid">
     <button type="button" class="home-card home-add" data-panel="addPanel">
       <span class="home-card-icon">➕</span>
-      <span class="home-card-title">Agregar gasto</span>
+      <span class="home-card-title">Agregar gasto <span class="home-badge" id="pendBadge" hidden></span></span>
       <span class="home-card-sub">Gasto, ingreso o ticket</span>
     </button>
     <button type="button" class="home-card home-tareas" data-panel="tareasPanel">
@@ -133,6 +133,12 @@
   </div>
 </details>
 
+<div class="hcard" id="pendCard" hidden>
+  <div class="hcard-title"><span>🏦 Itaú pendientes (<span id="pendN">0</span>)</span></div>
+  <p class="pend-ayuda">Avisos del banco que todavía no cargaste. Tocá uno para completarlo; recién cuenta en el mes cuando lo guardás.</p>
+  <div id="pendLista"></div>
+</div>
+
 <div class="hcard">
   <div class="hcard-title">➕ Agregar gasto</div>
   <form id="f">
@@ -190,6 +196,7 @@
     <label for="fNotes">Notas (opcional)</label>
     <input id="fNotes" name="notes" placeholder="">
     <button type="submit" id="submitBtn">Guardar gasto</button>
+    <button type="button" id="fClear" class="btn-clear">Limpiar formulario</button>
     <div id="status" data-st role="status" aria-live="polite"></div>
   </form>
 </div>

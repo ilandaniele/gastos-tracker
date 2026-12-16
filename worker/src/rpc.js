@@ -17,12 +17,13 @@ import * as pais from './rpc/pais.js';
 import * as gastos from './rpc/gastos.js';
 import * as deudas from './rpc/deudas.js';
 import * as alimentos from './rpc/alimentos.js';
+import * as pendientes from './rpc/pendientes.js';
 import { fuenteDefecto } from './rpc/util.js';
 import { cargarCfg } from './tenantcfg.js';
 
 // Un archivo por módulo en src/rpc/ (exporta MODULO y HANDLERS). Para sumar uno: importarlo acá,
 // agregarlo a MODULES y listar sus grupos de sync en GRUPOS_DE_MODULO (sync.js).
-const MODULES = [compras, ahorros, ingresos, tareas, habitos, pais, gastos, deudas, alimentos];
+const MODULES = [compras, ahorros, ingresos, tareas, habitos, pais, gastos, deudas, alimentos, pendientes];
 export const MODULOS = MODULES.map((m) => m.MODULO);
 
 export async function fuentes(env, tenant) {

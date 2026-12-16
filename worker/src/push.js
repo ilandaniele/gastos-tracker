@@ -103,6 +103,7 @@ function tiposPara(T, loc) {
   if (T === ILAN) {
     if (loc.hora === 9) out.push({ tipo: 'manana', clave: 'manana:' + loc.fecha });
     if (loc.hora >= 23 || loc.hora <= 2) out.push({ tipo: 'noche', clave: 'noche:' + loc.fecha + ':' + loc.hora });
+    if (loc.hora === 12) out.push({ tipo: 'itau', clave: 'itau:' + loc.fecha });
   }
   return out;
 }
@@ -116,6 +117,13 @@ async function armarAviso(env, T, cfg, tipo, loc) {
   }
   if (tipo === 'informe') {
     return { titulo: '📊 Reporte de gastos', cuerpo: 'Ya está el reporte de ' + mesPrevio(loc.fecha), url: '/informe/mensual', tag: 'informe' };
+  }
+  // Recordatorio de gastos de Itaú que siguen sin completar después de 24 h (una vez por día, a las 12 h).
+  if (tipo === 'itau') {
+    const r = await env.DB.prepare(`SELECT COUNT(*) AS n, MIN(id) AS primero FROM gastos_pendientes WHERE tenant_id = ? AND estado = 'pendiente' AND creado < ?`)
+      .bind(T, Date.now() - 24 * 3600 * 1000).first();
+    if (!r || !r.n) return null;
+    return { titulo: '🏦 Gastos de Itaú sin completar', cuerpo: r.n === 1 ? 'Te queda 1 gasto por completar' : 'Te quedan ' + r.n + ' gastos por completar', url: '/app?pendiente=' + r.primero, tag: 'itau' };
   }
   // Hábitos (manana | noche): mismas respuestas que /api/habit-pending, con la fecha y la hora locales del tick.
   const est = await habitPending(env, T, { modo: tipo, date: loc.fecha, hora: String(loc.hora).padStart(2, '0') + ':00' });
@@ -205,6 +213,24 @@ export async function tickPush(env, ahora) {
     }
   }
   return res;
+}
+
+// Aviso puntual a todos los dispositivos de la cuenta (mail de banco, etc.): deja el texto y manda el push vacío.
+// Devuelve cuántos dispositivos recibieron el push. Sin VAPID o sin dispositivos no hace nada (devuelve 0).
+export async function avisarCuenta(env, T, aviso) {
+  if (!pushConfigurado(env)) return 0;
+  const subs = (await env.DB.prepare('SELECT hash, endpoint FROM push_subs WHERE tenant_id = ?').bind(T).all()).results.slice(0, MAX_ENVIOS);
+  if (!subs.length) return 0;
+  await env.DB.prepare(`INSERT INTO settings (tenant_id, clave, valor) VALUES (?, 'push_aviso', ?)
+                        ON CONFLICT (tenant_id, clave) DO UPDATE SET valor = excluded.valor`)
+    .bind(T, JSON.stringify({ ...aviso, t: Date.now() })).run();
+  let ok = 0;
+  const gone = [];
+  for (const s of subs) {
+    try { const r = await enviarPush(s.endpoint, env); if (r.ok) ok++; else if (r.gone) gone.push(s.hash); } catch { /* el próximo aviso lo reintenta */ }
+  }
+  if (gone.length) await env.DB.batch(gone.map((h) => env.DB.prepare('DELETE FROM push_subs WHERE tenant_id = ? AND hash = ?').bind(T, h)));
+  return ok;
 }
 
 // Aviso de prueba a los dispositivos de la cuenta (botón de /avisos): confirma de punta a punta que el push llega.

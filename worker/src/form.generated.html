@@ -404,6 +404,8 @@
   .pago-fila { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
   button.pago-quitar { width: 44px; margin: 0; padding: 0; height: 44px; background: #fee4e2; color: #b42318; font-size: 16px; }
   button.pago-quitar:active { background: #fecdca; }
+  button.btn-clear { margin-top: 8px; background: #f1f5f4; color: #3f4a47; border: 1px solid #d5dedc; font-weight: 600; }
+  button.btn-clear:active { background: #e3eae8; }
   .deuda-ctl { margin: 4px 0 2px; }
   .deuda-ctl .deuda-campos[hidden] { display: none; }
   .argcalc { font-size: 13px; color: #0369a1; text-align: center; margin-top: 8px; min-height: 16px; font-weight: 600; }
@@ -1235,6 +1237,17 @@
     .catdd .icp-auto:active { background: #f0fdfa; }
     .catdd .icp-op:focus-visible, .catdd .icp-auto:focus-visible, .icp-otro input:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
 
+  /* Gastos de Itaú pendientes */
+  .pend-ayuda { margin: 0 0 10px; font-size: 13px; color: #666; }
+  .pend-fila { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+  button.pend-abrir { flex: 1; width: auto; margin: 0; padding: 10px 12px; text-align: left; background: #e6f4f1; color: #0f766e; font-size: 15px; line-height: 1.3; }
+  button.pend-abrir:active { background: #cfe9e4; }
+  button.pend-abrir.activo { outline: 2px solid #0f766e; }
+  .pend-sub { display: block; font-size: 12px; font-weight: 400; color: #555; margin-top: 2px; }
+  button.pend-x { flex: 0 0 auto; width: 44px; margin: 0; padding: 0; background: #f3f3f3; color: #666; font-size: 16px; }
+  .home-badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px; background: #d93025; color: #fff; font-size: 12px; line-height: 18px; text-align: center; vertical-align: middle; }
+  .home-badge[hidden] { display: none; }
+
   /* ===== Modo oscuro (generado por worker/scripts/dark-css.mjs; no editar a mano) ===== */
   :root { color-scheme: light dark; }
   @media (prefers-color-scheme: dark) {
@@ -1401,6 +1414,8 @@ button.pago-mas { background: #21332f; color: #9debe5; }
 button.pago-mas:active { background: #2d4540; }
 button.pago-quitar { background: #3b1613; color: #e27c74; }
 button.pago-quitar:active { background: #4c1a17; }
+button.btn-clear { background: #212826; color: #bec6c4; border: 1px solid #3f4746; }
+button.btn-clear:active { background: #2c3331; }
 .argcalc { color: #86c8ec; }
 .argmov { border-bottom: 1px solid #333333; }
 .argmov .at.carga { background: #173e24; color: #96e6b4; }
@@ -1588,6 +1603,11 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
 .catdd .icp-op[aria-pressed="true"] { background: #132f29; border-color: #0f766e; }
 .catdd .icp-auto { background: #1a1a1a; color: #9debe5; border: 1px solid #0f766e; }
 .catdd .icp-auto:active { background: #132f29; }
+.pend-ayuda { color: #ababab; }
+button.pend-abrir { background: #21332f; color: #9debe5; }
+button.pend-abrir:active { background: #2d4540; }
+.pend-sub { color: #b7b7b7; }
+button.pend-x { background: #242424; color: #ababab; }
   }
 </style>
 </head><body>
@@ -1615,7 +1635,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   <div class="home-grid">
     <button type="button" class="home-card home-add" data-panel="addPanel">
       <span class="home-card-icon">➕</span>
-      <span class="home-card-title">Agregar gasto</span>
+      <span class="home-card-title">Agregar gasto <span class="home-badge" id="pendBadge" hidden></span></span>
       <span class="home-card-sub">Gasto, ingreso o ticket</span>
     </button>
     <button type="button" class="home-card home-tareas" data-panel="tareasPanel">
@@ -1720,6 +1740,12 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
   </div>
 </details>
 
+<div class="hcard" id="pendCard" hidden>
+  <div class="hcard-title"><span>🏦 Itaú pendientes (<span id="pendN">0</span>)</span></div>
+  <p class="pend-ayuda">Avisos del banco que todavía no cargaste. Tocá uno para completarlo; recién cuenta en el mes cuando lo guardás.</p>
+  <div id="pendLista"></div>
+</div>
+
 <div class="hcard">
   <div class="hcard-title">➕ Agregar gasto</div>
   <form id="f">
@@ -1777,6 +1803,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     <label for="fNotes">Notas (opcional)</label>
     <input id="fNotes" name="notes" placeholder="">
     <button type="submit" id="submitBtn">Guardar gasto</button>
+    <button type="button" id="fClear" class="btn-clear">Limpiar formulario</button>
     <div id="status" data-st role="status" aria-live="polite"></div>
   </form>
 </div>
@@ -3682,6 +3709,32 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
 
   (function() { var c = getField('currency'); if (c) c.addEventListener('change', mostrarUsdAdd); })();
 
+  // Deja el formulario de "Agregar gasto" como recién abierto. Lo usan el guardado exitoso y el botón "Limpiar formulario".
+  function limpiarFormulario() {
+    var f = document.getElementById('f');
+    f.reset();
+    quitarPagoUsd();
+    catTocadaAMano = false;
+    catsAdd.cerrar();
+    catsAdd.set(['Otros']);
+    icoAdd.cerrar(); icoAdd.set('');
+    quickFijo = false; mostrarPagaAdd();
+    mostrarUsdAdd();
+    pagaAdd.set(false);
+    deudaAdd.set(null);
+    // Local date, not UTC (avoids next-day glitch in evening)
+    _fechaTocada = false;
+    var dateField = getField('date');
+    if (dateField) dateField.value = _todayStr();
+  }
+
+  document.getElementById('fClear').addEventListener('click', function() {
+    limpiarFormulario();
+    PEND.activo = null; // si venía de un aviso de Itaú, deja de estar asociado: sigue pendiente en la lista
+    pintarPendientes();
+    setStatus('', '');
+  });
+
   function onSuccess(result) {
     setLocked(false);
     if (result && result.ok) {
@@ -3693,22 +3746,9 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
         prevNote = ' (sobreescribió ' + result.written.prevAmount + ')';
       }
       setStatus(prefix + result.tab + ' · row ' + result.row + ' · cot=' + cot + ' (' + src + ')' + prevNote, 'ok');
-      var f = document.getElementById('f');
-      f.reset();
-      catTocadaAMano = false;
-      catsAdd.cerrar();
-      catsAdd.set(['Otros']);
-      icoAdd.cerrar(); icoAdd.set('');
-      quickFijo = false; mostrarPagaAdd();
-      mostrarUsdAdd();
-      pagaAdd.set(false);
-      deudaAdd.set(null);
+      pendienteGuardado();
+      limpiarFormulario();
       deudasLoadedOnce = false; // el saldo cambió: la próxima vez que entre a Deudas se recarga
-      // Local date, not UTC (avoids next-day glitch in evening)
-      var n = new Date();
-      var iso = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
-      var dateField = getField('date');
-      if (dateField) dateField.value = iso;
       DASH_MONTH = ""; loadDashboard(); // refresca "Gastos de este mes" con el que se acaba de cargar
     } else {
       setStatus('✗ Error: ' + (result && result.error ? result.error : 'desconocido'), 'err');
@@ -4002,7 +4042,7 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
     // Cada vez que se abre la pestaña de agregar, refrescar la fecha a "hoy"
     // y recargar "Gastos de este mes" (mismo criterio que Argentina/Ahorros:
     // recargar siempre al entrar, ver más arriba en este switch).
-    if (panelId === 'addPanel') { refreshDateToToday(); DASH_MONTH = ""; loadDashboard(); }
+    if (panelId === 'addPanel') { refreshDateToToday(); DASH_MONTH = ""; loadDashboard(); loadPendientes(); }
   }
   var tabBtns = document.querySelectorAll('.tab');
   for (var t = 0; t < tabBtns.length; t++) {
@@ -10065,6 +10105,113 @@ button.gx:active, .gx.editable:active, .gx.grupo:active { background: #202826; }
       .withFailureHandler(function(e) { aliStatus('✗ ' + (e && e.message ? e.message : e), 'err'); })
       .addNotaAlimento({ tipo: hEl('aliNotaTipo').value, texto: texto });
   });
+
+
+  // === Gastos de Itaú pendientes ===
+  // Los crea el Worker al recibir el mail del banco (src/mailin.js). Tocar uno carga el formulario de siempre, sin guardar:
+  // el gasto recién existe cuando se guarda con el botón normal, y ahí se marca el pendiente como confirmado.
+  var PEND = { lista: [], activo: null };
+  function pendMonto(p) {
+    function fm(n, usd) { return (usd ? 'US$' : '$') + Number(n || 0).toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    if (p.tipo === 'pago_tarjeta') return fm(p.pesos, false) + ' + ' + fm(p.dolares, true);
+    return fm(p.monto, p.moneda === 'USD');
+  }
+  function pendTitulo(p) {
+    if (p.tipo === 'pago_tarjeta') return 'Pago de tarjeta Itaú';
+    return (p.tipo === 'transferencia' ? 'Transferencia a ' : '') + (p.comercio || 'Consumo');
+  }
+  function pintarPendientes() {
+    var card = document.getElementById('pendCard'), box = document.getElementById('pendLista');
+    var n = PEND.lista.length;
+    var badge = document.getElementById('pendBadge');
+    if (badge) { badge.hidden = !n; badge.textContent = n; }
+    if (!card || !box) return;
+    card.hidden = !n;
+    document.getElementById('pendN').textContent = n;
+    box.innerHTML = PEND.lista.map(function(p) {
+      var fecha = p.fecha ? p.fecha.split('-').reverse().join('/') : '';
+      return '<div class="pend-fila">' +
+        '<button type="button" class="pend-abrir' + (PEND.activo === p.id ? ' activo' : '') + '" data-id="' + p.id + '">' + esc(pendMonto(p)) + ' · ' + esc(pendTitulo(p)) +
+        '<span class="pend-sub">' + esc(fecha) + (p.medio ? ' · ' + esc(p.medio) : '') + '</span></button>' +
+        '<button type="button" class="pend-x" data-id="' + p.id + '" aria-label="Descartar" title="Descartar">✕</button></div>';
+    }).join('');
+  }
+  function loadPendientes() {
+    google.script.run
+      .withSuccessHandler(function(r) { if (r && r.ok) { PEND.lista = r.pendientes || []; pintarPendientes(); } })
+      .withFailureHandler(function() {}) // en Apps Script no existe: la tarjeta queda oculta
+      .pendientesListar();
+  }
+  // Carga el formulario con los datos del aviso. No guarda nada.
+  function cargarPendiente(p) {
+    PEND.activo = p.id;
+    var f = document.getElementById('f');
+    f.reset();
+    quitarPagoUsd();
+    var item = getField('item'), amount = getField('amount'), cur = getField('currency'), card = getField('card'), date = getField('date');
+    var pago = p.tipo === 'pago_tarjeta';
+    item.value = pago ? 'Itaú Crédito' : pendTitulo(p);
+    amount.value = pago ? p.pesos : p.monto;
+    if (cur) cur.value = pago ? LOCAL_CCY : (p.moneda === 'UYU' ? LOCAL_CCY : p.moneda);
+    if (card && p.medio && hayMedio(p.medio)) card.value = p.medio;
+    if (date && p.fecha) { date.value = p.fecha; _fechaTocada = p.fecha !== _todayStr(); }
+    mostrarUsdAdd();
+    if (pago && p.dolares > 0) {
+      var u = document.getElementById('fAmountUsd'), fila = document.getElementById('fUsdFila'), mas = document.getElementById('fUsdAdd');
+      if (u && fila && mas) { u.value = p.dolares; fila.hidden = false; mas.hidden = true; }
+    }
+    pagaAdd.sync();
+    pintarPendientes();
+    setStatus('Aviso de Itaú cargado: revisá categoría y medio, y guardá.', '');
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Se llama desde onSuccess: si el gasto guardado venía de un aviso, ese aviso deja de estar pendiente.
+  function pendienteGuardado() {
+    var id = PEND.activo;
+    if (!id) return;
+    PEND.activo = null;
+    PEND.lista = PEND.lista.filter(function(p) { return p.id !== id; });
+    pintarPendientes();
+    google.script.run
+      .withSuccessHandler(function() { loadPendientes(); })
+      .withFailureHandler(function() { loadPendientes(); })
+      .pendienteConfirmar({ id: id });
+  }
+  document.getElementById('pendLista').addEventListener('click', function(ev) {
+    var b = ev.target.closest ? ev.target.closest('button') : null;
+    if (!b) return;
+    var id = parseInt(b.getAttribute('data-id'), 10);
+    var p = PEND.lista.filter(function(x) { return x.id === id; })[0];
+    if (!p) return;
+    if (b.classList.contains('pend-x')) {
+      if (!confirm('¿Descartar este aviso? No se carga como gasto.')) return;
+      if (PEND.activo === id) PEND.activo = null;
+      PEND.lista = PEND.lista.filter(function(x) { return x.id !== id; });
+      pintarPendientes();
+      google.script.run
+        .withSuccessHandler(function() { loadPendientes(); })
+        .withFailureHandler(function() { loadPendientes(); })
+        .pendienteDescartar({ id: id });
+    } else cargarPendiente(p);
+  });
+  // /app?pendiente=ID (viene del toque a la notificación): abre Agregar gasto con ese aviso cargado.
+  (function abrirDesdeUrl() {
+    var m = /[?&]pendiente=(\d+)/.exec(location.search || '');
+    if (!m) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    var id = parseInt(m[1], 10);
+    google.script.run
+      .withSuccessHandler(function(r) {
+        document.getElementById('tabsWrap').hidden = false;
+        switchTab('addPanel');
+        actualizarTabsFade();
+        if (r && r.ok && r.pendiente && r.pendiente.estado === 'pendiente') cargarPendiente(r.pendiente);
+        else if (r && r.ok) setStatus('Ese aviso de Itaú ya estaba resuelto.', '');
+      })
+      .withFailureHandler(function() {})
+      .pendienteObtener({ id: id });
+  })();
+  loadPendientes();
 
 </script>
 
