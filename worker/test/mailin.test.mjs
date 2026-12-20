@@ -68,7 +68,29 @@ try {
     const l = (await rpc('pendientesListar')).pendientes;
     assert.equal(l.length, base + 1);
     const p = l[0]; id1 = p.id;
-    assert.deepEqual([p.tipo, p.comercio, p.monto, p.moneda, p.medio, p.fecha, p.ultimos4], ['debito', 'MOVIL', 272.46, 'UYU', 'Débito UYU', '2026-07-14', '4709']);
+    assert.deepEqual([p.tipo, p.comercio, p.monto, p.moneda, p.medio, p.fecha, p.ultimos4], ['debito', 'Taxi', 272.46, 'UYU', 'Débito UYU', '2026-07-14', '4709']);
+  });
+
+  // Mail de crédito real (19/12/2026): el comercio tiene que quedar en "Cloudflare" y el medio en Crédito Itaú USD.
+  await t('crédito real: concepto limpio, medio y moneda correctos', async () => {
+    const texto = '| ### *Aviso de consumo aprobado con tarjeta de crédito* Se aprobó un consumo con su tarjeta de crédito ' +
+      'Detalles: *VISA* nro. ****5013* Importe: *5.0* *USD* Comercio: *CLOUDFLARE +1888* Además ingresando con tu documento ' +
+      'y contraseña, a www.itau.com.uy podés ver el detalle de todos tus movimientos. |';
+    const r = await enviar(evento({ asunto: 'Aviso de consumo aprobado con tarjeta de crédito', texto }));
+    const j = await r.json();
+    assert.equal(j.estado, 'pendiente', JSON.stringify(j));
+    const p = (await rpc('pendientesListar')).pendientes[0];
+    assert.deepEqual([p.tipo, p.comercio, p.monto, p.moneda, p.medio, p.ultimos4],
+      ['credito', 'Cloudflare', 5, 'USD', 'Crédito Itaú USD', '5013']);
+    await rpc('pendienteDescartar', { id: p.id });
+  });
+
+  await t('crédito real en pesos: medio Crédito Itaú UYU', async () => {
+    const texto = 'Detalles: VISA nro. ***5013 Importe: 343.0 UYU Comercio: SAN ROQUE BENITO BLANC MONTE Además ingresando con tu documento.';
+    await enviar(evento({ asunto: 'Aviso de consumo aprobado con tarjeta de crédito', texto }));
+    const p = (await rpc('pendientesListar')).pendientes[0];
+    assert.deepEqual([p.comercio, p.moneda, p.medio], ['San Roque', 'UYU', 'Crédito Itaú UYU']);
+    await rpc('pendienteDescartar', { id: p.id });
   });
 
   await t('el mismo Message-ID no duplica', async () => {
